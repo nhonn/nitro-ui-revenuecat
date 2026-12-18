@@ -1,0 +1,28 @@
+{
+  "name": "nitro-ui-revenuecat",
+  "packageManager": "bun@1.4.4",
+  "engines": {
+    "bun": ">=1.4.4"
+  },
+  "workspaces": [
+    "packages/*",
+    "example"
+  ],
+  "scripts": {
+    "postinstall": "bun run specs",
+    "specs": "bun run --cwd packages/nitro-ui-revenuecat specs",
+    "typecheck": "bun run --cwd packages/nitro-ui-revenuecat typecheck && bun run --cwd example typecheck",
+    "test": "cd packages/nitro-ui-revenuecat && bun test --pass-with-no-tests",
+    "test:ios": "bun run --cwd example nitro-ui test --platform ios",
+    "test:android": "bun run --cwd example nitro-ui test --platform android",
+    "example": "bun run --cwd example",
+    "lint": "oxlint --deny-warnings",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.2",
+    "oxlint": "1.98.0",
+    "typescript": "7.1.2"
+  }
+}
