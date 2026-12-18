@@ -73,3 +73,38 @@ jobs:
           prerelease=()
           case "$VERSION" in *-*) prerelease=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md --verify-tag "${prerelease[@]}"
+
+  # Mirrors the npm release to GitHub Packages so it shows in the repository's Packages sidebar.
+  # GitHub's npm registry only takes scoped names, so the mirror is @nhonn/nitro-ui-revenuecat.
+  # A separate job: if it fails, rerun it alone without touching the npm release.
+  publish-github-packages:
+    name: Publish to GitHub Packages
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PACKAGE_DIR: packages/nitro-ui-revenuecat
+      SCOPED_NAME: '@nhonn/nitro-ui-revenuecat'
+    steps:
+      - uses: actions/checkout@v7
+      # The tarball holds only tracked files (src, ios, android, ...): no install or codegen needed.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@nhonn'
+          package-manager-cache: false
+
+      - name: Publish
+        working-directory: ${{ env.PACKAGE_DIR }}
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag=latest
+          case "$version" in *-*) tag=next ;; esac
+          npm pkg set name="$SCOPED_NAME"
+          npm publish --registry https://npm.pkg.github.com --tag "$tag"
