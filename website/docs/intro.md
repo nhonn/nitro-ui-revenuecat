@@ -1,7 +1,7 @@
 ---
 title: Overview
 slug: /
-description: RevenueCat purchases, paywalls and Customer Center for NitroUI apps.
+description: RevenueCat SDK for NitroUI apps. In-app purchases, subscriptions, paywalls and Customer Center on iOS and Android, with the react-native-purchases API.
 ---
 
 # nitro-ui-revenuecat

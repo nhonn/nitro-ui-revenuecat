@@ -1,7 +1,7 @@
 {
   "name": "nitro-ui-revenuecat",
   "version": "0.1.1-beta.1",
-  "description": "RevenueCat in-app purchases, paywalls and Customer Center for NitroUI apps, built on purchases-hybrid-common.",
+  "description": "RevenueCat SDK for NitroUI: in-app purchases, subscriptions, paywalls and Customer Center on iOS and Android, with the react-native-purchases API. Built on purchases-hybrid-common and Nitro Modules.",
   "type": "module",
   "module": "./src/index.ts",
   "types": "./src/index.ts",
@@ -48,15 +48,32 @@
     "@types/react": "19.3.4"
   },
   "keywords": [
+    "revenuecat",
     "nitro-ui",
+    "nitroui",
     "nitro",
     "nitro-modules",
-    "revenuecat",
+    "nitrogen",
     "in-app-purchases",
+    "in-app-purchase",
+    "iap",
     "subscriptions",
+    "paywall",
     "paywalls",
+    "customer-center",
+    "revenuecat-ui",
+    "react-native-purchases",
+    "react-native-purchases-ui",
+    "purchases-hybrid-common",
+    "storekit",
+    "google-play-billing",
+    "entitlements",
+    "monetization",
     "ios",
-    "android"
+    "android",
+    "swift",
+    "kotlin",
+    "typescript"
   ],
   "license": "MIT",
   "author": "Noah Nguyen <noahnguyen078@gmail.com>",
@@ -65,7 +82,7 @@
     "url": "git+https://github.com/nhonn/nitro-ui-revenuecat.git",
     "directory": "packages/nitro-ui-revenuecat"
   },
-  "homepage": "https://github.com/nhonn/nitro-ui-revenuecat#readme",
+  "homepage": "https://nitro-ui-revenuecat.otterspark.xyz",
   "bugs": {
     "url": "https://github.com/nhonn/nitro-ui-revenuecat/issues"
   },

@@ -40,6 +40,27 @@ const config: Config = {
     },
   },
 
+  headTags: [
+    {
+      tagName: 'script',
+      attributes: { type: 'application/ld+json' },
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareSourceCode',
+        name: 'nitro-ui-revenuecat',
+        description:
+          'RevenueCat SDK for NitroUI: in-app purchases, subscriptions, paywalls and Customer Center on iOS and Android, with the react-native-purchases API.',
+        url: 'https://nitro-ui-revenuecat.otterspark.xyz',
+        codeRepository: repo,
+        programmingLanguage: ['TypeScript', 'Swift', 'Kotlin'],
+        runtimePlatform: ['iOS', 'Android', 'NitroUI'],
+        license: 'https://opensource.org/licenses/MIT',
+        author: { '@type': 'Person', name: 'Noah Nguyen' },
+        sameAs: [npm],
+      }),
+    },
+  ],
+
   i18n: {
     defaultLocale: 'en',
     locales: ['en'],
@@ -62,6 +83,14 @@ const config: Config = {
   ],
 
   themeConfig: {
+    metadata: [
+      {
+        name: 'keywords',
+        content:
+          'RevenueCat, NitroUI, Nitro Modules, in-app purchases, subscriptions, paywalls, Customer Center, react-native-purchases, StoreKit, Google Play Billing, iOS, Android',
+      },
+      { name: 'twitter:card', content: 'summary' },
+    ],
     colorMode: {
       defaultMode: 'light',
       disableSwitch: true,

@@ -1,0 +1,43 @@
+# nitro-ui-revenuecat
+
+> RevenueCat SDK for NitroUI apps: in-app purchases, subscriptions, paywalls and Customer Center on iOS and Android. It wraps RevenueCat's purchases-hybrid-common 21.12.0 with Nitro Modules and keeps the API of react-native-purchases and react-native-purchases-ui. Install with `bun add nitro-ui-revenuecat`, then `bun run nitro-ui prepare`.
+
+Import `Purchases` and `RevenueCatUI` from `nitro-ui-revenuecat`. Code written for react-native-purchases carries over; it does not run in Expo Go or on the web. Requires iOS 16 and nitro-ui-core / nitro-ui-renderer 0.6.1 or later.
+
+## Get started
+
+- [Installation](https://nitro-ui-revenuecat.otterspark.xyz/docs/getting-started/installation): Add nitro-ui-revenuecat to a NitroUI app.
+- [Configuration](https://nitro-ui-revenuecat.otterspark.xyz/docs/getting-started/configuration): Configure the RevenueCat SDK once, at startup.
+- [Quick start](https://nitro-ui-revenuecat.otterspark.xyz/docs/getting-started/quick-start): Fetch offerings, sell a package and unlock an entitlement.
+
+## Guides
+
+- [Attributes and attribution](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/attribution): Customer attributes, integration IDs and attribution data.
+- [Checkpoints](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/checkpoints): Let RevenueCat decide when to show a flow, such as a paywall. Experimental.
+- [Customer Center](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/customer-center): Let users manage, cancel and get help with their subscriptions.
+- [Customer info](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/customer-info): Entitlements, the customer info cache and update listeners.
+- [Errors](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/errors): PurchasesError, error codes, and the errors the SDK throws before calling native code.
+- [Identity](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/identity): Anonymous users, logging in and logging out.
+- [Purchases completed by your app](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/my-app-purchases): Keep your own StoreKit or Play Billing code and let RevenueCat track it.
+- [Paywalls](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/paywalls): Present or embed paywalls designed in the RevenueCat dashboard.
+- [Platform differences](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/platform-differences): What differs between iOS and Android, and from react-native-purchases.
+- [Purchases](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/purchases): Offerings, products, purchases, restores and store offers.
+- [Virtual currencies and ads](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/virtual-currencies-and-ads): Virtual currency balances, ad revenue events and rewarded ad verification.
+
+## API reference
+
+- [Components](https://nitro-ui-revenuecat.otterspark.xyz/docs/api/components): Props of the embedded paywall and Customer Center components.
+- [Purchases](https://nitro-ui-revenuecat.otterspark.xyz/docs/api/purchases): Every static method of the Purchases class.
+- [RevenueCatUI](https://nitro-ui-revenuecat.otterspark.xyz/docs/api/revenuecat-ui): Presented paywalls, Customer Center and checkpoints.
+- [Types](https://nitro-ui-revenuecat.otterspark.xyz/docs/api/types): Where the package's types come from, and the ones it adds.
+
+## Optional
+
+- [Changelog](https://nitro-ui-revenuecat.otterspark.xyz/docs/resources/changelog): Release notes for nitro-ui-revenuecat.
+- [Contributing](https://nitro-ui-revenuecat.otterspark.xyz/docs/resources/contributing): Set up the workspace, run the checks and open a pull request.
+- [Example app](https://nitro-ui-revenuecat.otterspark.xyz/docs/resources/example-app): Run the NitroUI example that calls the API.
+
+## Source
+
+- [GitHub repository](https://github.com/nhonn/nitro-ui-revenuecat)
+- [npm package](https://www.npmjs.com/package/nitro-ui-revenuecat)

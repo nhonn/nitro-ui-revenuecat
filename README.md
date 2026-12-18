@@ -3,13 +3,35 @@
 [![CI](https://github.com/nhonn/nitro-ui-revenuecat/actions/workflows/ci.yml/badge.svg)](https://github.com/nhonn/nitro-ui-revenuecat/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/nitro-ui-revenuecat)](https://www.npmjs.com/package/nitro-ui-revenuecat)
 
-[RevenueCat](https://www.revenuecat.com) purchases, paywalls and Customer Center for [NitroUI](https://nitro-ui.com) apps. It wraps RevenueCat's [purchases-hybrid-common](https://github.com/RevenueCat/purchases-hybrid-common) 21.12.0 with Nitro 1.0 and keeps the API of `react-native-purchases` and `react-native-purchases-ui`.
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-nitro--ui--revenuecat-informational)](https://nitro-ui-revenuecat.otterspark.xyz)
+
+**RevenueCat SDK for NitroUI**: in-app purchases, subscriptions, paywalls and Customer Center on iOS and Android, for apps built with [NitroUI](https://nitro-ui.com) and [Nitro Modules](https://nitro.margelo.com). It wraps RevenueCat's [purchases-hybrid-common](https://github.com/RevenueCat/purchases-hybrid-common) 21.12.0 (purchases-ios 5.112.0, purchases-android 11.10.1), the same native layer as RevenueCat's React Native, Flutter and Capacitor SDKs, and keeps the API of `react-native-purchases` and `react-native-purchases-ui`.
 
 ```sh
 bun add nitro-ui-revenuecat
 ```
 
-Requires `nitro-ui-core` and `nitro-ui-renderer` 0.6.1 or later. Setup and API: [documentation site](https://nitro-ui-revenuecat.otterspark.xyz) or the [package README](packages/nitro-ui-revenuecat/README.md).
+```ts
+import { Purchases, RevenueCatUI } from 'nitro-ui-revenuecat'
+
+Purchases.configure({ apiKey: REVENUECAT_API_KEY })
+const offerings = await Purchases.getOfferings()
+const { customerInfo } = await Purchases.purchasePackage(offerings.current!.availablePackages[0])
+const isPro = 'pro' in customerInfo.entitlements.active
+
+await RevenueCatUI.presentPaywallIfNeeded({ requiredEntitlementIdentifier: 'pro' })
+```
+
+Requires iOS 16, and `nitro-ui-core` and `nitro-ui-renderer` 0.6.1 or later. Setup and API: [documentation site](https://nitro-ui-revenuecat.otterspark.xyz) or the [package README](packages/nitro-ui-revenuecat/README.md).
+
+## Features
+
+- **Full `react-native-purchases` API**: offerings, placements, every purchase variant, restores, promotional and win-back offers, identity, customer attributes, attribution, virtual currencies, ad events and web purchase redemption.
+- **RevenueCat Paywalls and Customer Center**: presented paywalls, embedded `Paywall` and footer components, and `CustomerCenterView`, designed in the RevenueCat dashboard.
+- **Typed native bridge**: every value crosses Swift, Kotlin and TypeScript as a typed Nitro model, with no JSON bridge.
+- **RevenueCat's own types**: `CustomerInfo`, `PurchasesOffering`, `PURCHASES_ERROR_CODE` and the rest, from `@revenuecat/purchases-typescript-internal`.
+- **Your own StoreKit or Google Play Billing code**: `purchasesAreCompletedBy: MY_APP` lets RevenueCat track purchases your app completes.
 
 | Path                                                           | Contents                                                                                                                                                                                                                                               |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -45,6 +67,23 @@ bun run android --device <adb-serial>
 ```
 
 Restore the skills on a fresh clone with `bunx skills install`.
+
+## FAQ
+
+**How do I add RevenueCat to a NitroUI app?**
+Run `bun add nitro-ui-revenuecat`, then `bun run nitro-ui prepare`. The NitroUI CLI links the Swift package and the Android Gradle dependencies. See [Installation](https://nitro-ui-revenuecat.otterspark.xyz/docs/getting-started/installation).
+
+**Can I use `react-native-purchases` with NitroUI?**
+No: `react-native-purchases` needs React Native. This package gives NitroUI apps the same API, so code and RevenueCat examples carry over. The few differences are listed in [Platform differences](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/platform-differences).
+
+**Does it support RevenueCat Paywalls and Customer Center?**
+Yes, both presented and embedded, through `RevenueCatUI`. See [Paywalls](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/paywalls) and [Customer Center](https://nitro-ui-revenuecat.otterspark.xyz/docs/guides/customer-center).
+
+**Does it work with Expo Go or the web?**
+No. NitroUI always runs the native RevenueCat SDKs on iOS and Android.
+
+**Is this an official RevenueCat SDK?**
+No. It is a community package built on RevenueCat's official purchases-hybrid-common.
 
 ## License
 
