@@ -4,10 +4,15 @@ All notable changes to `nitro-ui-revenuecat` are documented here. The format fol
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-18
+
 ### Added
 
 - `Purchases`, with the API of `react-native-purchases`, over RevenueCat's purchases-hybrid-common 21.12.0 (purchases-ios 5.112.0, purchases-android 11.10.1).
 - `RevenueCatUI`, with the API of `react-native-purchases-ui`: presented paywalls and Customer Center, the `Paywall`, `OriginalTemplatePaywallFooterContainerView` and `CustomerCenterView` components, custom variables, app purchase logic and experimental checkpoints.
 - Types and enums from `@revenuecat/purchases-typescript-internal` 21.12.0.
+- Typed native bridge: every SDK value crosses as a typed Nitro model, so error codes and model fields keep their types from Swift and Kotlin to JavaScript.
+- Tree-shaking: the package declares `"sideEffects": false`, so an app that never uses `RevenueCatUI` leaves the paywall and Customer Center code out of its bundle.
 
-[Unreleased]: https://github.com/nhonn/nitro-ui-revenuecat/commits/main
+[Unreleased]: https://github.com/nhonn/nitro-ui-revenuecat/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/nhonn/nitro-ui-revenuecat/releases/tag/v0.1.0

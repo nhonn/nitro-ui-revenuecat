@@ -1,6 +1,6 @@
 {
   "name": "nitro-ui-revenuecat",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "RevenueCat in-app purchases, paywalls and Customer Center for NitroUI apps, built on purchases-hybrid-common.",
   "type": "module",
   "module": "./src/index.ts",
