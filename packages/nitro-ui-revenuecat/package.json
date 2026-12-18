@@ -1,0 +1,74 @@
+{
+  "name": "nitro-ui-revenuecat",
+  "version": "0.0.0",
+  "description": "RevenueCat in-app purchases, paywalls and Customer Center for NitroUI apps, built on purchases-hybrid-common.",
+  "type": "module",
+  "module": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "ios",
+    "android",
+    "nitro.json",
+    "Package.swift",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "specs": "bun run --bun nitrogen",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@revenuecat/purchases-typescript-internal": "21.12.0",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8"
+  },
+  "peerDependencies": {
+    "nitro-ui-core": ">=0.6.1",
+    "nitro-ui-renderer": ">=0.6.1",
+    "react": "*"
+  },
+  "devDependencies": {
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-core": "0.6.1",
+    "nitro-ui-renderer": "0.6.1",
+    "react": "19.3.0",
+    "@types/react": "19.3.4"
+  },
+  "keywords": [
+    "nitro-ui",
+    "nitro",
+    "nitro-modules",
+    "revenuecat",
+    "in-app-purchases",
+    "subscriptions",
+    "paywalls",
+    "ios",
+    "android"
+  ],
+  "license": "MIT",
+  "author": "Noah Nguyen <noahnguyen078@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nhonn/nitro-ui-revenuecat.git",
+    "directory": "packages/nitro-ui-revenuecat"
+  },
+  "homepage": "https://github.com/nhonn/nitro-ui-revenuecat#readme",
+  "bugs": {
+    "url": "https://github.com/nhonn/nitro-ui-revenuecat/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

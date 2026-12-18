@@ -1,0 +1,10 @@
+// NitroUI applies this script to its runtime library, which compiles this module's Kotlin sources.
+// Keep both artifacts at the purchases-hybrid-common release this module wraps, and
+// `@revenuecat/purchases-typescript-internal` in package.json at the same version.
+dependencies {
+  implementation 'com.revenuecat.purchases:purchases-hybrid-common:21.12.0'
+  implementation 'com.revenuecat.purchases:purchases-hybrid-common-ui:21.12.0'
+  // The runtime compiles against kotlinx-serialization-json 1.8.1 without shipping it, while RevenueCat ships 1.7.3.
+  // Gradle requires both classpaths to agree, so ship the runtime's version, which RevenueCat also runs on.
+  implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1'
+}
