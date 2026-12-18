@@ -4,6 +4,15 @@ All notable changes to `nitro-ui-revenuecat` are documented here. The format fol
 
 ## [Unreleased]
 
+## [0.1.1-beta.1] - 2026-12-18
+
+Prerelease to test publishing from CI. The package code is the same as 0.1.0.
+
+### Added
+
+- Documentation site.
+- Releases publish to npm from CI with provenance; prereleases go to the `next` dist-tag.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added
@@ -14,5 +23,6 @@ All notable changes to `nitro-ui-revenuecat` are documented here. The format fol
 - Typed native bridge: every SDK value crosses as a typed Nitro model, so error codes and model fields keep their types from Swift and Kotlin to JavaScript.
 - Tree-shaking: the package declares `"sideEffects": false`, so an app that never uses `RevenueCatUI` leaves the paywall and Customer Center code out of its bundle.
 
-[Unreleased]: https://github.com/nhonn/nitro-ui-revenuecat/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/nhonn/nitro-ui-revenuecat/compare/v0.1.1-beta.1...HEAD
+[0.1.1-beta.1]: https://github.com/nhonn/nitro-ui-revenuecat/compare/v0.1.0...v0.1.1-beta.1
 [0.1.0]: https://github.com/nhonn/nitro-ui-revenuecat/releases/tag/v0.1.0
