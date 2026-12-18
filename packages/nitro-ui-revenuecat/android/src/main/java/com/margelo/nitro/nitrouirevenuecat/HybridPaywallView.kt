@@ -2,8 +2,6 @@ package com.margelo.nitro.nitrouirevenuecat
 
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
-import com.margelo.nitro.core.AnyJSON
-import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitro.renderer.LayoutNode
@@ -11,6 +9,7 @@ import com.margelo.nitro.renderer.NativeView
 import com.margelo.nitro.renderer.ViewOperations
 import com.margelo.nitro.renderer.ViewState
 import com.revenuecat.purchases.InternalRevenueCatAPI
+import com.revenuecat.purchases.PresentedOfferingContext
 import com.revenuecat.purchases.hybridcommon.ui.HybridPurchaseLogicBridge
 import com.revenuecat.purchases.ui.revenuecatui.views.OriginalTemplatePaywallFooterView
 import com.revenuecat.purchases.ui.revenuecatui.views.PaywallView
@@ -23,8 +22,8 @@ private constructor(
   private val host: PaywallHostView,
   override val nativeState: ViewState,
 ) : HybridPaywallViewSpec(), NativeView, ViewOperations by nativeState {
-  private var options: PaywallViewOptions? = null
-  private var onEvent: Callback<(event: AnyJSON) -> Unit>? = null
+  private var options: NitroPaywallViewOptions? = null
+  private var listener: NitroPaywallListener? = null
   private var paywall: PaywallView? = null
   private var footer: OriginalTemplatePaywallFooterView? = null
   private var lastFooterHeight = 0
@@ -33,8 +32,8 @@ private constructor(
     nativeState.bind(this)
   }
 
-  override fun setOptions(options: AnyJSON) {
-    val next = PaywallViewOptions(options.toMap(dropNulls = true).orEmpty())
+  override fun setOptions(options: NitroPaywallViewOptions) {
+    val next = options
     val previous = this.options
     this.options = next
     if (previous == null) {
@@ -44,36 +43,29 @@ private constructor(
     }
   }
 
-  override fun setOnEvent(callback: Callback<(event: AnyJSON) -> Unit>?) {
-    onEvent = callback
+  override fun setListener(listener: NitroPaywallListener?) {
+    this.listener = listener
   }
 
-  private fun emit(event: AnyJSON) {
-    onEvent?.callAndForget(event)
-  }
-
-  private fun createContent(options: PaywallViewOptions) {
+  private fun createContent(options: NitroPaywallViewOptions) {
     val context = host.context
-    val forwarder = PaywallEventForwarder(options.jsResumesPurchase, ::emit)
+    val forwarder = PaywallEventForwarder(options.jsResumesPurchase) { listener }
     if (options.footer) {
       val view = OriginalTemplatePaywallFooterView(context)
       view.setPaywallListener(forwarder)
-      view.setDismissHandler { emit(UIEvent.make("onDismiss")) }
+      view.setDismissHandler { listener?.onDismiss?.callAndForget() }
       footer = view
       host.onContentSizeChange = ::updateFooterHeight
       host.setContent(view)
     } else {
       val view = PaywallView(context)
       view.setPaywallListener(forwarder)
-      view.setDismissHandler { emit(UIEvent.make("onDismiss")) }
-      options.customVariables?.let { view.setCustomVariables(CustomVariableValues.from(it)) }
+      view.setDismissHandler { listener?.onDismiss?.callAndForget() }
+      options.customVariables?.let { variables ->
+        view.setCustomVariables(variables.mapValues { (_, value) -> value.toCustomVariableValue() })
+      }
       if (options.hasPurchaseLogic) {
-        view.setPurchaseLogic(
-          HybridPurchaseLogicBridge(
-            onPerformPurchase = { data -> emit(UIEvent.make("onPerformPurchase", data)) },
-            onPerformRestore = { data -> emit(UIEvent.make("onPerformRestore", data)) },
-          ),
-        )
+        view.setPurchaseLogic(HybridPurchaseLogicBridge(onPerformPurchase = ::performPurchase, onPerformRestore = ::performRestore))
       }
       paywall = view
       host.setContent(view)
@@ -82,11 +74,14 @@ private constructor(
   }
 
   @OptIn(InternalRevenueCatAPI::class)
-  private fun update(options: PaywallViewOptions, previous: PaywallViewOptions?) {
+  private fun update(options: NitroPaywallViewOptions, previous: NitroPaywallViewOptions?) {
     if (previous == null || options.offeringIdentifier != previous.offeringIdentifier) {
-      paywall?.setOfferingId(options.offeringIdentifier, options.presentedOfferingContext)
       val identifier = options.offeringIdentifier
-      val context = options.presentedOfferingContext
+      val context =
+        identifier?.let {
+          options.presentedOfferingContext?.toPresentedOfferingContext() ?: PresentedOfferingContext(identifier)
+        }
+      paywall?.setOfferingId(identifier, context)
       if (identifier != null && context != null) {
         footer?.setOfferingIdAndPresentedOfferingContext(identifier, context)
       } else {
@@ -96,7 +91,7 @@ private constructor(
       }
     }
     if (options.fontFamily != previous?.fontFamily) {
-      options.fontFamily?.let { name -> PaywallFonts.fontProvider(name, host.context.assets) }?.let { provider ->
+      options.fontFamily?.takeIf { it.isNotEmpty() }?.let { name -> PaywallFonts.fontProvider(name, host.context.assets) }?.let { provider ->
         paywall?.setFontProvider(provider)
         footer?.setFontProvider(provider)
       }
@@ -104,6 +99,36 @@ private constructor(
     if (options.displayCloseButton != previous?.displayCloseButton) {
       paywall?.setDisplayDismissButton(options.displayCloseButton)
     }
+  }
+
+  /** Asks JavaScript's purchase logic to buy the package, or fails the request when it cannot. */
+  private fun performPurchase(eventData: Map<String, Any?>) {
+    val reader = MapReader(eventData)
+    val requestId = reader.optionalString(HybridPurchaseLogicBridge.EVENT_KEY_REQUEST_ID) ?: return
+    val callback = listener?.onPerformPurchase
+    if (callback == null) {
+      HybridPurchaseLogicBridge.resolveResult(requestId, HybridPurchaseLogicBridge.RESULT_ERROR, NO_PURCHASE_LOGIC)
+      return
+    }
+    val packageToPurchase =
+      try {
+        reader.model(HybridPurchaseLogicBridge.EVENT_KEY_PACKAGE_BEING_PURCHASED) { it.toNitroPackage() }
+      } catch (error: IllegalStateException) {
+        HybridPurchaseLogicBridge.resolveResult(requestId, HybridPurchaseLogicBridge.RESULT_ERROR, error.message)
+        return
+      }
+    callback.callAndForget(packageToPurchase, requestId)
+  }
+
+  /** Asks JavaScript's purchase logic to restore, or fails the request when it cannot. */
+  private fun performRestore(eventData: Map<String, Any?>) {
+    val requestId = MapReader(eventData).optionalString(HybridPurchaseLogicBridge.EVENT_KEY_REQUEST_ID) ?: return
+    val callback = listener?.onPerformRestore
+    if (callback == null) {
+      HybridPurchaseLogicBridge.resolveResult(requestId, HybridPurchaseLogicBridge.RESULT_ERROR, NO_PURCHASE_LOGIC)
+      return
+    }
+    callback.callAndForget(requestId)
   }
 
   /** Lays the tree out again when the footer's content height changed. */
@@ -117,6 +142,8 @@ private constructor(
   }
 
   companion object : HybridPaywallViewSpec.Companion {
+    private const val NO_PURCHASE_LOGIC = "The paywall has no purchase logic."
+
     override fun constructor(): HybridPaywallView {
       val host = PaywallHostView(AndroidHost.context)
       val density = host.resources.displayMetrics.density

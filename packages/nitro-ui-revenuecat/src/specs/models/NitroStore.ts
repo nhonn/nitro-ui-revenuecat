@@ -1,0 +1,16 @@
+/** The store a purchase was made in, as RevenueCat's `Store`. */
+export type NitroStore =
+  | 'PLAY_STORE'
+  | 'APP_STORE'
+  | 'STRIPE'
+  | 'MAC_APP_STORE'
+  | 'PROMOTIONAL'
+  | 'AMAZON'
+  | 'RC_BILLING'
+  | 'EXTERNAL'
+  | 'PADDLE'
+  | 'TEST_STORE'
+  | 'GALAXY'
+  | 'ROKU'
+  | 'PAYPAL'
+  | 'UNKNOWN_STORE'

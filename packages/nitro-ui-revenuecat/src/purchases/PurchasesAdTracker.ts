@@ -1,5 +1,10 @@
 import { NativePurchases } from '../specs/NativePurchases.nitro'
-import type { AdEvent } from '../specs/AdEvent'
+import {
+  toNitroAdFailedToLoadData,
+  toNitroAdImpressionData,
+  toNitroAdRevenueData,
+  toNitroAdRewardPromptData,
+} from './adData'
 import type {
   AdDisplayedData,
   AdFailedToLoadData,
@@ -10,13 +15,7 @@ import type {
   AdRewardPromptAcceptedData,
   AdRewardPromptShownData,
 } from './adTypes'
-import { toJSON } from './nativeResult'
 import { throwIfNotConfigured } from './platformGuards'
-
-function track(event: AdEvent, data: object): void {
-  throwIfNotConfigured()
-  NativePurchases.trackAdEvent(event, toJSON(data))
-}
 
 /** Reports ad events to RevenueCat. Get it from `Purchases.adTracker`. */
 export class PurchasesAdTracker {
@@ -33,34 +32,42 @@ export class PurchasesAdTracker {
   }
 
   async trackAdDisplayed(data: AdDisplayedData): Promise<void> {
-    track('adDisplayed', data)
+    throwIfNotConfigured()
+    NativePurchases.trackAdDisplayed(toNitroAdImpressionData(data))
   }
 
   async trackAdOpened(data: AdOpenedData): Promise<void> {
-    track('adOpened', data)
+    throwIfNotConfigured()
+    NativePurchases.trackAdOpened(toNitroAdImpressionData(data))
   }
 
   async trackAdLoaded(data: AdLoadedData): Promise<void> {
-    track('adLoaded', data)
+    throwIfNotConfigured()
+    NativePurchases.trackAdLoaded(toNitroAdImpressionData(data))
   }
 
   async trackAdRevenue(data: AdRevenueData): Promise<void> {
-    track('adRevenue', data)
+    throwIfNotConfigured()
+    NativePurchases.trackAdRevenue(toNitroAdRevenueData(data))
   }
 
   async trackAdFailedToLoad(data: AdFailedToLoadData): Promise<void> {
-    track('adFailedToLoad', data)
+    throwIfNotConfigured()
+    NativePurchases.trackAdFailedToLoad(toNitroAdFailedToLoadData(data))
   }
 
   async trackAdRewardEarnedUnverified(data: AdRewardEarnedUnverifiedData): Promise<void> {
-    track('adRewardEarnedUnverified', data)
+    throwIfNotConfigured()
+    NativePurchases.trackAdRewardEarnedUnverified(toNitroAdImpressionData(data))
   }
 
   async trackRewardedAdPromptShown(data: AdRewardPromptShownData): Promise<void> {
-    track('rewardedAdPromptShown', data)
+    throwIfNotConfigured()
+    NativePurchases.trackRewardedAdPromptShown(toNitroAdRewardPromptData(data))
   }
 
   async trackRewardedAdPromptAccepted(data: AdRewardPromptAcceptedData): Promise<void> {
-    track('rewardedAdPromptAccepted', data)
+    throwIfNotConfigured()
+    NativePurchases.trackRewardedAdPromptAccepted(toNitroAdRewardPromptData(data))
   }
 }

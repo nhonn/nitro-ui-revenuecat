@@ -1,14 +1,14 @@
-import type { AnyJSON } from 'nitro-core'
 import { ScrollView, ScrollViewContent, View, type SharedViewProps } from 'nitro-ui-renderer'
-import type { ReactNode } from 'react'
+import { useEffectEvent, type ReactNode } from 'react'
+import type { NitroPaywallListener } from '../specs/models/NitroPaywallListener'
 import type { PaywallView } from '../specs/PaywallView.nitro'
-import { toJSON } from '../purchases/nativeResult'
+import { toNitroPresentedOfferingContext } from '../purchases/models'
 import { convertCustomVariablesToNativeMap } from './customVariables'
-import { dispatchPaywallEvent } from './dispatchEvents'
+import { createPaywallListener } from './nativeListeners'
 import { NativePaywallView } from './nativeViews'
 import type { FooterPaywallViewOptions, PaywallCallbacks } from './types'
 import { stripPaywallCallbacks } from './stripPaywallCallbacks'
-import { useNativeEvents } from './useNativeEvents'
+import { useNativeListener } from './useNativeListener'
 
 /** The overlap between the scrolling content and the footer, matching the footer's corner radius. */
 const FOOTER_OVERLAP = 20
@@ -38,11 +38,12 @@ export function OriginalTemplatePaywallFooterContainerView({
   layout,
   ...props
 }: FooterPaywallViewProps) {
-  const callbacks: PaywallCallbacks = props
-  const ref = useNativeEvents<PaywallView>((event: AnyJSON) => {
-    if (dispatchPaywallEvent(event, callbacks)) return
-    if ((event as { type: string }).type === 'onDismiss') onDismiss?.()
-  })
+  const latest = useEffectEvent(() => ({ callbacks: props as PaywallCallbacks, onDismiss }))
+  const ref = useNativeListener<PaywallView, NitroPaywallListener>(() => ({
+    ...createPaywallListener(() => latest().callbacks),
+    onDismiss: () => latest().onDismiss?.(),
+  }))
+  const offering = options?.offering ?? undefined
   return (
     <View layout={{ flex: 1, ...layout }} {...stripPaywallCallbacks(props)}>
       <ScrollView layout={{ flex: 1 }}>
@@ -53,12 +54,18 @@ export function OriginalTemplatePaywallFooterContainerView({
       <NativePaywallView
         ref={ref}
         layout={{ marginTop: -FOOTER_OVERLAP }}
-        options={toJSON({
-          footer: true,
-          offering: options?.offering ?? undefined,
+        options={{
+          offeringIdentifier: offering?.identifier,
+          presentedOfferingContext: toNitroPresentedOfferingContext(
+            offering?.availablePackages?.[0]?.presentedOfferingContext,
+          ),
           fontFamily: options?.fontFamily ?? undefined,
-          customVariables: convertCustomVariablesToNativeMap(options?.customVariables) ?? undefined,
-        })}
+          displayCloseButton: false,
+          customVariables: convertCustomVariablesToNativeMap(options?.customVariables),
+          footer: true,
+          hasPurchaseLogic: false,
+          jsResumesPurchase: false,
+        }}
       />
     </View>
   )

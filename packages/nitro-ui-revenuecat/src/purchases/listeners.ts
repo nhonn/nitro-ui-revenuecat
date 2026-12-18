@@ -2,14 +2,13 @@ import {
   LOG_LEVEL,
   type AccessTokenUpdatedListener,
   type AuthenticationErrorListener,
-  type CustomerInfo,
   type CustomerInfoUpdateListener,
   type LogHandler,
-  type MakePurchaseResult,
   type ShouldPurchasePromoProductListener,
 } from '@revenuecat/purchases-typescript-internal'
 import { NativePurchases } from '../specs/NativePurchases.nitro'
-import { toPurchasesError, unwrap } from './nativeResult'
+import { toCustomerInfo, toMakePurchaseResult } from './models'
+import { nativeCall, toPurchasesError } from './purchasesError'
 import type { DebugEventListener, TrackedEventListener } from './types'
 
 /**
@@ -64,20 +63,23 @@ export function hasLogHandler(): boolean {
 /** Replaces the log handler and routes the SDK's logs to it. */
 export function setLogHandler(handler: LogHandler): void {
   logHandler = handler
-  NativePurchases.setLogHandler((log) => {
-    const { logLevel, message } = log as { logLevel: string; message: string }
-    logHandler?.(LOG_LEVEL[logLevel as keyof typeof LOG_LEVEL] ?? LOG_LEVEL.INFO, message)
+  NativePurchases.setLogHandler((logLevel, message) => {
+    logHandler?.(LOG_LEVEL[logLevel], message)
   })
 }
 
 /** Routes the SDK's events for listeners that exist from the start to their JavaScript listener sets. */
 export function installNativeListeners(): void {
   NativePurchases.setCustomerInfoUpdateListener((customerInfo) => {
-    customerInfoUpdateListeners.emit(customerInfo as unknown as CustomerInfo)
+    customerInfoUpdateListeners.emit(toCustomerInfo(customerInfo))
   })
   NativePurchases.setShouldPurchasePromoProductListener((callbackId) => {
     const makeDeferredPurchase = () =>
-      unwrap<MakePurchaseResult>(NativePurchases.makeDeferredPurchase(callbackId))
+      nativeCall(
+        (onSuccess, onError) =>
+          NativePurchases.makeDeferredPurchase(callbackId, onSuccess, onError),
+        toMakePurchaseResult,
+      )
     shouldPurchasePromoProductListeners.emit(makeDeferredPurchase)
   })
 }
@@ -93,13 +95,13 @@ export function installAuthenticationListener(): void {
 /** Routes tracked events to their listener set. Requires a configured SDK. */
 export function installTrackedEventListener(): void {
   NativePurchases.setTrackedEventListener((event) => {
-    trackedEventListeners.emit({ eventDictionary: event as Record<string, unknown> })
+    trackedEventListeners.emit({ eventDictionary: event })
   })
 }
 
 /** Routes Android debug events to their listener set. Requires a configured SDK. */
 export function installDebugEventListener(): void {
   NativePurchases.setDebugEventListener((event) => {
-    debugEventListeners.emit({ eventDictionary: event as Record<string, unknown> })
+    debugEventListeners.emit({ eventDictionary: event })
   })
 }

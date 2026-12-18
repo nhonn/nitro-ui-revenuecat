@@ -1,11 +1,11 @@
-import type { AnyJSON } from 'nitro-core'
 import type { SharedViewProps } from 'nitro-ui-renderer'
+import { useEffectEvent } from 'react'
 import type { CustomerCenterView as CustomerCenterViewHybrid } from '../specs/CustomerCenterView.nitro'
-import { toJSON } from '../purchases/nativeResult'
-import { dispatchCustomerCenterEvent } from './dispatchEvents'
+import type { NitroCustomerCenterListener } from '../specs/models/NitroCustomerCenterListener'
+import { createCustomerCenterListener } from './nativeListeners'
 import { NativeCustomerCenterView } from './nativeViews'
 import type { CustomerCenterCallbacks } from './types'
-import { useNativeEvents } from './useNativeEvents'
+import { useNativeListener } from './useNativeListener'
 
 /** Props for `RevenueCatUI.CustomerCenterView`. */
 export interface CustomerCenterViewProps
@@ -45,15 +45,16 @@ export function CustomerCenterView({
     onCustomActionSelected,
     onPromotionalOfferSucceeded,
   }
-  const ref = useNativeEvents<CustomerCenterViewHybrid>((event: AnyJSON) => {
-    if (dispatchCustomerCenterEvent(event, callbacks)) return
-    if ((event as { type: string }).type === 'onDismiss') onDismiss?.()
-  })
+  const latest = useEffectEvent(() => ({ callbacks, onDismiss }))
+  const ref = useNativeListener<CustomerCenterViewHybrid, NitroCustomerCenterListener>(() => ({
+    ...createCustomerCenterListener(() => latest().callbacks),
+    onDismiss: () => latest().onDismiss?.(),
+  }))
   return (
     <NativeCustomerCenterView
       ref={ref}
       layout={{ flex: 1, ...layout }}
-      options={toJSON({ shouldShowCloseButton })}
+      shouldShowCloseButton={shouldShowCloseButton}
       {...props}
     />
   )

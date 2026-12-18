@@ -1,17 +1,25 @@
-import type { AnyJSON } from 'nitro-core'
 import { registerView, viewPropsSetters, type SharedViewProps } from 'nitro-ui-renderer'
 import { CustomerCenterView } from '../specs/CustomerCenterView.nitro'
+import type { NitroPaywallViewOptions } from '../specs/models/NitroPaywallViewOptions'
 import { PaywallView } from '../specs/PaywallView.nitro'
 
-/** Props of the internal native views behind `RevenueCatUI`'s components. */
-export interface NativeUIViewProps extends Omit<SharedViewProps, 'children'> {
-  options: AnyJSON
+/** Props of the internal native view behind `RevenueCatUI`'s paywall components. */
+export interface NativePaywallViewProps extends Omit<SharedViewProps, 'children'> {
+  options: NitroPaywallViewOptions
+}
+
+/** Props of the internal native view behind `RevenueCatUI.CustomerCenterView`. */
+export interface NativeCustomerCenterViewProps extends Omit<SharedViewProps, 'children'> {
+  shouldShowCloseButton: boolean
 }
 
 declare module 'nitro-ui-renderer' {
   interface ViewDefinitionMap {
-    RevenueCatPaywallView: { view: PaywallView; props: NativeUIViewProps }
-    RevenueCatCustomerCenterView: { view: CustomerCenterView; props: NativeUIViewProps }
+    RevenueCatPaywallView: { view: PaywallView; props: NativePaywallViewProps }
+    RevenueCatCustomerCenterView: {
+      view: CustomerCenterView
+      props: NativeCustomerCenterViewProps
+    }
   }
 }
 
@@ -25,6 +33,7 @@ export const NativeCustomerCenterView = registerView(
   () => new CustomerCenterView(),
   {
     ...viewPropsSetters,
-    options: (view, options) => view.setOptions(options),
+    shouldShowCloseButton: (view, shouldShowCloseButton) =>
+      view.setShouldShowCloseButton(shouldShowCloseButton),
   },
 )

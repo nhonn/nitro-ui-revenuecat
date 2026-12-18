@@ -10,9 +10,13 @@ import com.margelo.nitro.renderer.AndroidHost
 import com.revenuecat.purchases.DangerousSettings
 import com.revenuecat.purchases.Purchases
 import com.revenuecat.purchases.common.PlatformInfo
+import com.revenuecat.purchases.PurchasesErrorCode
+import com.revenuecat.purchases.Store
 import com.revenuecat.purchases.hybridcommon.ErrorContainer
 import com.revenuecat.purchases.hybridcommon.OnResultAny
+import com.revenuecat.purchases.hybridcommon.OnNullableResult
 import com.revenuecat.purchases.hybridcommon.OnResultList
+import com.revenuecat.purchases.hybridcommon.OnResult
 import com.revenuecat.purchases.models.InAppMessageType
 import com.revenuecat.purchases.hybridcommon.canMakePayments as commonCanMakePayments
 import com.revenuecat.purchases.hybridcommon.checkTrialOrIntroductoryPriceEligibility as commonCheckTrialOrIntroductoryPriceEligibility
@@ -60,6 +64,14 @@ import com.revenuecat.purchases.hybridcommon.spendVirtualCurrencies as commonSpe
 import com.revenuecat.purchases.hybridcommon.syncAttributesAndOfferingsIfNeeded as commonSyncAttributesAndOfferingsIfNeeded
 import com.revenuecat.purchases.hybridcommon.syncPurchases as commonSyncPurchases
 import com.revenuecat.purchases.hybridcommon.trackCustomPaywallImpression as commonTrackCustomPaywallImpression
+import com.revenuecat.purchases.hybridcommon.trackRewardedAdPromptAccepted as commonTrackRewardedAdPromptAccepted
+import com.revenuecat.purchases.hybridcommon.trackRewardedAdPromptShown as commonTrackRewardedAdPromptShown
+import com.revenuecat.purchases.hybridcommon.trackAdRewardEarnedUnverified as commonTrackAdRewardEarnedUnverified
+import com.revenuecat.purchases.hybridcommon.trackAdFailedToLoad as commonTrackAdFailedToLoad
+import com.revenuecat.purchases.hybridcommon.trackAdRevenue as commonTrackAdRevenue
+import com.revenuecat.purchases.hybridcommon.trackAdLoaded as commonTrackAdLoaded
+import com.revenuecat.purchases.hybridcommon.trackAdOpened as commonTrackAdOpened
+import com.revenuecat.purchases.hybridcommon.trackAdDisplayed as commonTrackAdDisplayed
 
 @Keep
 @DoNotStrip
@@ -68,32 +80,36 @@ class HybridNativePurchases : HybridNativePurchasesSpec() {
   companion object : HybridNativePurchasesSpec.Companion {
     // MARK: Configuration
 
-    override fun configure(configuration: AnyJSON) {
-      val setup = PurchasesSetup(requireNotNull(configuration.toMap()) { "configure requires an object." })
+    override fun configure(configuration: NitroPurchasesConfiguration) {
       val dangerousSettings =
-        if (setup.forceAllowTestStoreInReleaseBuilds) {
+        if (configuration.forceAllowTestStoreInReleaseBuilds == true) {
           DangerousSettings(autoSyncPurchases = true).also { it.forceAllowTestStoreInReleaseBuilds() }
         } else {
           DangerousSettings(autoSyncPurchases = true)
         }
       commonConfigure(
         context = AndroidHost.context.applicationContext,
-        apiKey = setup.apiKey,
-        appUserID = setup.appUserID,
-        purchasesAreCompletedBy = setup.purchasesAreCompletedBy,
+        apiKey = configuration.apiKey,
+        appUserID = configuration.appUserID,
+        purchasesAreCompletedBy = configuration.purchasesAreCompletedBy.stringValue,
         platformInfo = PlatformInfo(PluginInfo.FLAVOR, PluginInfo.VERSION),
-        store = setup.store,
+        store =
+          when (configuration.store) {
+            NitroAndroidStore.AMAZON -> Store.AMAZON
+            NitroAndroidStore.GALAXY -> Store.GALAXY
+            NitroAndroidStore.PLAY_STORE, null -> Store.PLAY_STORE
+          },
         dangerousSettings = dangerousSettings,
-        shouldShowInAppMessagesAutomatically = setup.shouldShowInAppMessagesAutomatically,
-        verificationMode = setup.entitlementVerificationMode,
-        pendingTransactionsForPrepaidPlansEnabled = setup.pendingTransactionsForPrepaidPlansEnabled,
-        diagnosticsEnabled = setup.diagnosticsEnabled,
-        automaticDeviceIdentifierCollectionEnabled = setup.automaticDeviceIdentifierCollectionEnabled,
-        preferredLocale = setup.preferredUILocaleOverride,
-        galaxyBillingMode = setup.galaxyBillingMode,
-        iamEnabled = setup.iamEnabled,
-        deviceIdentifierCollectionMode = setup.deviceIdentifierCollectionMode,
-        adTrackingEnabled = setup.adTrackingEnabled,
+        shouldShowInAppMessagesAutomatically = configuration.shouldShowInAppMessagesAutomatically,
+        verificationMode = configuration.entitlementVerificationMode?.stringValue,
+        pendingTransactionsForPrepaidPlansEnabled = configuration.pendingTransactionsForPrepaidPlansEnabled,
+        diagnosticsEnabled = configuration.diagnosticsEnabled,
+        automaticDeviceIdentifierCollectionEnabled = configuration.automaticDeviceIdentifierCollectionEnabled,
+        preferredLocale = configuration.preferredUILocaleOverride,
+        galaxyBillingMode = configuration.galaxyBillingMode,
+        iamEnabled = configuration.iamEnabled,
+        deviceIdentifierCollectionMode = configuration.deviceIdentifierCollectionMode?.stringValue,
+        adTrackingEnabled = configuration.adTrackingEnabled,
       )
       Purchases.sharedInstance.updatedCustomerInfoListener = CustomerInfoListenerBridge
     }
@@ -108,8 +124,8 @@ class HybridNativePurchases : HybridNativePurchasesSpec() {
       // Ask to Buy is an App Store feature.
     }
 
-    override fun setPurchasesAreCompletedBy(purchasesAreCompletedBy: String) =
-      commonSetPurchasesAreCompletedBy(purchasesAreCompletedBy)
+    override fun setPurchasesAreCompletedBy(purchasesAreCompletedBy: NitroPurchasesAreCompletedByType) =
+      commonSetPurchasesAreCompletedBy(purchasesAreCompletedBy.stringValue)
 
     override fun setProxyURLString(url: String?) = commonSetProxyURLString(url)
 
@@ -119,12 +135,15 @@ class HybridNativePurchases : HybridNativePurchasesSpec() {
 
     // MARK: Logging and listeners
 
-    override fun setLogLevel(level: String) = commonSetLogLevel(level)
+    override fun setLogLevel(level: NitroLogLevel) = commonSetLogLevel(level.stringValue)
 
-    override fun setLogHandler(handler: Callback<(log: AnyJSON) -> Unit>) =
-      commonSetLogHandler { logDetails -> handler.callAndForget(AnyJSON.from(logDetails)) }
+    override fun setLogHandler(handler: Callback<(logLevel: NitroLogLevel, message: String) -> Unit>) =
+      commonSetLogHandler { logDetails ->
+        val level = logDetails["logLevel"]?.let(NitroLogLevel::fromString) ?: NitroLogLevel.INFO
+        handler.callAndForget(level, logDetails["message"].orEmpty())
+      }
 
-    override fun setCustomerInfoUpdateListener(listener: Callback<(customerInfo: AnyJSON) -> Unit>) {
+    override fun setCustomerInfoUpdateListener(listener: Callback<(customerInfo: NitroCustomerInfo) -> Unit>) {
       CustomerInfoListenerBridge.listener = listener
     }
 
@@ -132,17 +151,17 @@ class HybridNativePurchases : HybridNativePurchasesSpec() {
       // Promoted purchases are an App Store feature.
     }
 
-    override fun setTrackedEventListener(listener: Callback<(event: AnyJSON) -> Unit>) =
-      commonSetTrackedEventListener { event -> listener.callAndForget(AnyJSON.from(event)) }
+    override fun setTrackedEventListener(listener: Callback<(event: Map<String, AnyJSON>) -> Unit>) =
+      commonSetTrackedEventListener { event -> listener.callAndForget(event.mapValues { (_, value) -> AnyJSON.from(value) }) }
 
-    override fun setDebugEventListener(listener: Callback<(event: AnyJSON) -> Unit>) =
-      commonSetDebugEventListener { event -> listener.callAndForget(AnyJSON.from(event)) }
+    override fun setDebugEventListener(listener: Callback<(event: Map<String, AnyJSON>) -> Unit>) =
+      commonSetDebugEventListener { event -> listener.callAndForget(event.mapValues { (_, value) -> AnyJSON.from(value) }) }
 
     override fun setAuthenticationListener(
-      onError: Callback<(error: AnyJSON) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
       onAccessTokenUpdated: Callback<(accessToken: String?) -> Unit>,
     ) = commonSetAuthenticationListener(
-      onError = { error -> onError.callAndForget(AnyJSON.from(PurchasesResult.payload(error))) },
+      onError = { error -> onError.callAndForget(error.toNitroPurchasesError()) },
       onAccessTokenUpdated = { accessToken -> onAccessTokenUpdated.callAndForget(accessToken) },
     )
 
@@ -152,156 +171,185 @@ class HybridNativePurchases : HybridNativePurchasesSpec() {
 
     override fun isAnonymous(): Boolean = commonIsAnonymous()
 
-    override fun getCustomerInfo(): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonGetCustomerInfo(onResult)
-      return promise
-    }
+    override fun getCustomerInfo(
+      onSuccess: Callback<(customerInfo: NitroCustomerInfo) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonGetCustomerInfo(HybridResult.decoding({ it.toNitroCustomerInfo() }, onSuccess, onError))
 
-    override fun logIn(appUserID: String): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonLogIn(appUserID, onResult)
-      return promise
-    }
+    override fun logIn(
+      appUserID: String,
+      onSuccess: Callback<(logInResult: NitroLogInResult) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonLogIn(appUserID, HybridResult.decoding({ it.toNitroLogInResult() }, onSuccess, onError))
 
-    override fun logOut(): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonLogOut(onResult)
-      return promise
-    }
+    override fun logOut(
+      onSuccess: Callback<(customerInfo: NitroCustomerInfo) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonLogOut(HybridResult.decoding({ it.toNitroCustomerInfo() }, onSuccess, onError))
 
-    override fun logInWithIdentity(identity: AnyJSON): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonLogInWithIdentity(identity.toMap(dropNulls = true).orEmpty(), onResult)
-      return promise
-    }
+    override fun logInWithIdentity(
+      identity: NitroIdentityCredential,
+      onSuccess: Callback<(customerInfo: NitroCustomerInfo) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonLogInWithIdentity(identity.toMap(), HybridResult.decoding({ it.toNitroCustomerInfo() }, onSuccess, onError))
 
     override fun getCurrentAccessToken(): String? = commonGetCurrentAccessToken()
 
     override fun invalidateCustomerInfoCache() = commonInvalidateCustomerInfoCache()
 
-    override fun getStorefront(): Promise<AnyJSON> {
-      val promise = Promise<AnyJSON>()
-      commonGetStorefront { storefront -> promise.resolve(PurchasesResult.success(storefront)) }
+    override fun getStorefront(): Promise<NitroStorefront?> {
+      val promise = Promise<NitroStorefront?>()
+      commonGetStorefront { storefront ->
+        try {
+          promise.resolve(storefront?.let { MapReader(it).toNitroStorefront() })
+        } catch (error: IllegalStateException) {
+          promise.reject(error)
+        }
+      }
       return promise
     }
 
     // MARK: Offerings and products
 
-    override fun getOfferings(): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonGetOfferings(onResult)
-      return promise
-    }
+    override fun getOfferings(
+      onSuccess: Callback<(offerings: NitroOfferings) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonGetOfferings(HybridResult.decoding({ it.toNitroOfferings() }, onSuccess, onError))
 
-    override fun getCurrentOfferingForPlacement(placementIdentifier: String): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pendingNullable()
-      commonGetCurrentOfferingForPlacement(placementIdentifier, onResult)
-      return promise
-    }
+    override fun getCurrentOfferingForPlacement(placementIdentifier: String): Promise<NitroOffering?> {
+      val promise = Promise<NitroOffering?>()
+      // An offering that fails to load resolves as `null`, as in react-native-purchases.
+      commonGetCurrentOfferingForPlacement(
+        placementIdentifier,
+        object : OnNullableResult {
+          override fun onReceived(map: Map<String, *>?) {
+            try {
+              promise.resolve(map?.let { MapReader(it).toNitroOffering() })
+            } catch (error: IllegalStateException) {
+              promise.reject(error)
+            }
+          }
 
-    override fun syncAttributesAndOfferingsIfNeeded(): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonSyncAttributesAndOfferingsIfNeeded(onResult)
-      return promise
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    override fun setAppstackAttributionParams(data: AnyJSON): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonSetAppstackAttributionParams(data.toMap(dropNulls = true).orEmpty() as Map<String, Any>, onResult)
-      return promise
-    }
-
-    override fun getProducts(productIdentifiers: Array<String>, type: String): Promise<AnyJSON> {
-      val promise = Promise<AnyJSON>()
-      commonGetProductInfo(
-        productIdentifiers.toList(),
-        type,
-        object : OnResultList {
-          override fun onReceived(map: List<Map<String, *>>) =
-            promise.resolve(PurchasesResult.success(map))
-
-          override fun onError(errorContainer: ErrorContainer) =
-            promise.resolve(PurchasesResult.failure(errorContainer))
+          override fun onError(errorContainer: ErrorContainer) = promise.resolve(null)
         },
       )
       return promise
     }
 
-    override fun checkTrialOrIntroductoryPriceEligibility(productIdentifiers: Array<String>): Promise<AnyJSON> =
-      PurchasesResult.resolved(
-        PurchasesResult.success(commonCheckTrialOrIntroductoryPriceEligibility(productIdentifiers.toList())),
+    override fun syncAttributesAndOfferingsIfNeeded(
+      onSuccess: Callback<(offerings: NitroOfferings) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonSyncAttributesAndOfferingsIfNeeded(HybridResult.decoding({ it.toNitroOfferings() }, onSuccess, onError))
+
+    override fun setAppstackAttributionParams(
+      data: Map<String, AnyJSON>,
+      onSuccess: Callback<(offerings: NitroOfferings) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) {
+      val values = buildMap { data.forEach { (key, value) -> value.toValue(dropNulls = true)?.let { put(key, it) } } }
+      commonSetAppstackAttributionParams(values, HybridResult.decoding({ it.toNitroOfferings() }, onSuccess, onError))
+    }
+
+    override fun getProducts(
+      productIdentifiers: Array<String>,
+      type: NitroProductQueryType,
+      onSuccess: Callback<(products: Array<NitroStoreProduct>) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonGetProductInfo(
+      productIdentifiers.toList(),
+      type.stringValue,
+      object : OnResultList {
+        override fun onReceived(map: List<Map<String, *>>) =
+          HybridResult.deliver({ map.map { MapReader(it).toNitroStoreProduct() }.toTypedArray() }, onSuccess, onError)
+
+        override fun onError(errorContainer: ErrorContainer) = onError.callAndForget(errorContainer.toNitroPurchasesError())
+      },
+    )
+
+    override fun checkTrialOrIntroductoryPriceEligibility(
+      productIdentifiers: Array<String>,
+    ): Promise<Map<String, NitroIntroEligibility>> =
+      Promise.resolved(
+        MapReader(commonCheckTrialOrIntroductoryPriceEligibility(productIdentifiers.toList()))
+          .entries { it.toNitroIntroEligibility() },
       )
 
-    override fun getPromotionalOffer(productIdentifier: String, discountIdentifier: String): Promise<AnyJSON> =
-      PurchasesResult.resolved(PurchasesResult.unsupported("Promotional offers are only available on iOS."))
+    override fun getPromotionalOffer(
+      productIdentifier: String,
+      discountIdentifier: String,
+      onSuccess: Callback<(promotionalOffer: NitroPromotionalOffer) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = onError.callAndForget(unsupported("Promotional offers are only available on iOS."))
 
-    override fun getEligibleWinBackOffers(productIdentifier: String): Promise<AnyJSON> =
-      PurchasesResult.resolved(PurchasesResult.unsupported("Win-back offers are only available on iOS."))
+    override fun getEligibleWinBackOffers(
+      productIdentifier: String,
+      onSuccess: Callback<(winBackOffers: Array<NitroStoreProductDiscount>) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = onError.callAndForget(unsupported("Win-back offers are only available on iOS."))
 
     // MARK: Purchases
 
-    override fun purchase(options: AnyJSON): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonPurchase(AndroidHost.activity, options.toMap(dropNulls = true).orEmpty(), onResult)
-      return promise
-    }
+    override fun purchase(
+      options: NitroPurchaseOptions,
+      onSuccess: Callback<(purchaseResult: NitroMakePurchaseResult) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonPurchase(
+      AndroidHost.activity,
+      options.toMap(),
+      HybridResult.decoding({ it.toNitroMakePurchaseResult() }, onSuccess, onError),
+    )
 
-    override fun makeDeferredPurchase(callbackId: Double): Promise<AnyJSON> =
-      PurchasesResult.resolved(PurchasesResult.unsupported("Promoted purchases are only available on iOS."))
+    override fun makeDeferredPurchase(
+      callbackId: Double,
+      onSuccess: Callback<(purchaseResult: NitroMakePurchaseResult) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = onError.callAndForget(unsupported("Promoted purchases are only available on iOS."))
 
-    override fun restorePurchases(): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonRestorePurchases(onResult)
-      return promise
-    }
+    override fun restorePurchases(
+      onSuccess: Callback<(customerInfo: NitroCustomerInfo) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonRestorePurchases(HybridResult.decoding({ it.toNitroCustomerInfo() }, onSuccess, onError))
 
-    override fun syncPurchases(): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonSyncPurchases(onResult)
-      return promise
-    }
+    override fun syncPurchases(
+      onSuccess: Callback<(customerInfo: NitroCustomerInfo) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonSyncPurchases(HybridResult.decoding({ it.toNitroCustomerInfo() }, onSuccess, onError))
 
-    override fun syncAmazonPurchase(options: AnyJSON): Promise<AnyJSON> {
-      val values = options.toMap(dropNulls = true).orEmpty()
-      val productID = values["productID"] as? String
-      val receiptID = values["receiptID"] as? String
-      val amazonUserID = values["amazonUserID"] as? String
-      val purchaseTime = (values["purchaseTime"] as? Number)?.toLong()
-      require(productID != null && receiptID != null && amazonUserID != null && purchaseTime != null) {
-        "syncAmazonPurchase requires productID, receiptID, amazonUserID and purchaseTime."
-      }
+    override fun syncAmazonPurchase(options: NitroSyncAmazonPurchaseOptions) =
       Purchases.sharedInstance.syncAmazonPurchase(
-        productID,
-        receiptID,
-        amazonUserID,
-        values["isoCurrencyCode"] as? String,
-        (values["price"] as? Number)?.toDouble(),
-        purchaseTime,
+        options.productID,
+        options.receiptID,
+        options.amazonUserID,
+        options.isoCurrencyCode,
+        options.price,
+        options.purchaseTime.toLong(),
       )
-      return PurchasesResult.resolved(PurchasesResult.success(null))
-    }
 
-    override fun recordPurchase(productIdentifier: String): Promise<AnyJSON> =
-      PurchasesResult.resolved(PurchasesResult.unsupported("recordPurchase is only available on iOS."))
+    override fun recordPurchase(
+      productIdentifier: String,
+      onSuccess: Callback<(transaction: NitroStoreTransaction) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = onError.callAndForget(unsupported("recordPurchase is only available on iOS."))
 
-    override fun canMakePayments(features: DoubleArray): Promise<AnyJSON> {
-      val promise = Promise<AnyJSON>()
-      commonCanMakePayments(
-        AndroidHost.context.applicationContext,
-        features.map { it.toInt() },
-        object : OnResultAny<Boolean> {
-          override fun onReceived(result: Boolean) = promise.resolve(PurchasesResult.success(result))
+    override fun canMakePayments(
+      features: Array<BILLING_FEATURE>,
+      onSuccess: Callback<(canMakePayments: Boolean) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonCanMakePayments(
+      AndroidHost.context.applicationContext,
+      features.map { it.value },
+      object : OnResultAny<Boolean> {
+        override fun onReceived(result: Boolean) = onSuccess.callAndForget(result)
 
-          override fun onError(errorContainer: ErrorContainer?) =
-            promise.resolve(
-              errorContainer?.let(PurchasesResult::failure) ?: PurchasesResult.success(false),
-            )
-        },
-      )
-      return promise
-    }
+        override fun onError(errorContainer: ErrorContainer?) {
+          if (errorContainer != null) {
+            onError.callAndForget(errorContainer.toNitroPurchasesError())
+          } else {
+            onSuccess.callAndForget(false)
+          }
+        }
+      },
+    )
 
     override fun presentCodeRedemptionSheet() {
       // Offer code redemption is an App Store feature.
@@ -311,64 +359,76 @@ class HybridNativePurchases : HybridNativePurchasesSpec() {
       // AdServices is an Apple framework.
     }
 
-    override fun beginRefundRequestForActiveEntitlement(): Promise<AnyJSON> = refundRequestUnsupported()
+    override fun beginRefundRequestForActiveEntitlement(
+      onSuccess: Callback<(status: REFUND_REQUEST_STATUS) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = onError.callAndForget(refundRequestUnsupported())
 
-    override fun beginRefundRequestForEntitlement(entitlementIdentifier: String): Promise<AnyJSON> =
-      refundRequestUnsupported()
+    override fun beginRefundRequestForEntitlement(
+      entitlementIdentifier: String,
+      onSuccess: Callback<(status: REFUND_REQUEST_STATUS) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = onError.callAndForget(refundRequestUnsupported())
 
-    override fun beginRefundRequestForProduct(productIdentifier: String): Promise<AnyJSON> = refundRequestUnsupported()
+    override fun beginRefundRequestForProduct(
+      productIdentifier: String,
+      onSuccess: Callback<(status: REFUND_REQUEST_STATUS) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = onError.callAndForget(refundRequestUnsupported())
 
-    override fun showManageSubscriptions(): Promise<AnyJSON> =
-      PurchasesResult.resolved(PurchasesResult.unsupported("showManageSubscriptions is only available on iOS."))
+    override fun showManageSubscriptions(
+      onSuccess: Callback<() -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = onError.callAndForget(unsupported("showManageSubscriptions is only available on iOS."))
 
-    override fun showInAppMessages(messageTypes: DoubleArray?): Promise<AnyJSON> {
+    override fun showInAppMessages(messageTypes: Array<IN_APP_MESSAGE_TYPE>?): Promise<Unit> {
       val types: List<InAppMessageType>? =
-        messageTypes?.toList()?.mapNotNull { type -> InAppMessageType.values().getOrNull(type.toInt()) }
+        messageTypes?.mapNotNull { type -> InAppMessageType.values().getOrNull(type.value) }
       commonShowInAppMessagesIfNeeded(AndroidHost.activity, types)
-      return PurchasesResult.resolved(PurchasesResult.success(null))
+      return Promise.resolved(Unit)
     }
 
     override fun isWebPurchaseRedemptionURL(url: String): Boolean = commonIsWebPurchaseRedemptionURL(url)
 
-    override fun redeemWebPurchase(url: String): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonRedeemWebPurchase(url, onResult)
-      return promise
-    }
+    override fun redeemWebPurchase(
+      url: String,
+      onSuccess: Callback<(redemptionResult: NitroWebPurchaseRedemptionResult) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonRedeemWebPurchase(url, HybridResult.decoding({ it.toNitroWebPurchaseRedemptionResult() }, onSuccess, onError))
 
     // MARK: Virtual currencies
 
-    override fun getVirtualCurrencies(): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonGetVirtualCurrencies(onResult)
-      return promise
-    }
+    override fun getVirtualCurrencies(
+      onSuccess: Callback<(virtualCurrencies: NitroVirtualCurrencies) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonGetVirtualCurrencies(HybridResult.decoding({ it.toNitroVirtualCurrencies() }, onSuccess, onError))
 
-    override fun getCachedVirtualCurrencies(): AnyJSON = AnyJSON.from(commonGetCachedVirtualCurrencies())
+    override fun getCachedVirtualCurrencies(): NitroVirtualCurrencies? =
+      commonGetCachedVirtualCurrencies()?.let { MapReader(it).toNitroVirtualCurrencies() }
 
     override fun invalidateVirtualCurrenciesCache() = commonInvalidateVirtualCurrenciesCache()
 
-    override fun spendVirtualCurrencies(amounts: AnyJSON, reference: String?): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonSpendVirtualCurrencies(amounts.toMap(dropNulls = true).orEmpty(), reference, onResult)
-      return promise
-    }
+    override fun spendVirtualCurrencies(
+      amounts: Map<String, Double>,
+      reference: String?,
+      onSuccess: Callback<(virtualCurrencies: NitroVirtualCurrencies) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonSpendVirtualCurrencies(amounts, reference, HybridResult.decoding({ it.toNitroVirtualCurrencies() }, onSuccess, onError))
 
     // MARK: Customer attributes
 
-    override fun setAttributes(attributes: AnyJSON) {
-      // `null` values clear their attribute, so they stay in the map.
-      val values = attributes.toMap().orEmpty().mapValues { (_, value) -> value?.toString() }
-      commonSetAttributes(values)
-    }
+    // `null` values clear their attribute.
+    override fun setAttributes(attributes: Map<String, String?>) = commonSetAttributes(attributes)
 
     override fun setReservedAttribute(attribute: ReservedAttribute, value: String?) = attribute.set(value)
 
-    override fun getAttributesForCurrentUser(): AnyJSON = AnyJSON.from(commonGetAttributesForCurrentUser())
+    override fun getAttributesForCurrentUser(): Array<NitroCustomerAttribute> =
+      commonGetAttributesForCurrentUser().map { MapReader(it).toNitroCustomerAttribute() }.toTypedArray()
 
     override fun collectDeviceIdentifiers() = commonCollectDeviceIdentifiers()
 
-    override fun setAppsFlyerConversionData(data: AnyJSON) = commonSetAppsFlyerConversionData(data.toMap())
+    override fun setAppsFlyerConversionData(data: Map<String, AnyJSON>) =
+      commonSetAppsFlyerConversionData(data.mapValues { (_, value) -> value.toValue() })
 
     // MARK: Ads and paywall analytics
 
@@ -378,29 +438,51 @@ class HybridNativePurchases : HybridNativePurchasesSpec() {
       commonIsAdTrackingEnabled = enabled
     }
 
-    override fun trackAdEvent(event: AdEvent, data: AnyJSON) = event.track(data.toMap().orEmpty())
+    override fun trackAdDisplayed(data: NitroAdImpressionData) = commonTrackAdDisplayed(data.toMap())
 
-    override fun trackCustomPaywallImpression(data: AnyJSON) =
-      commonTrackCustomPaywallImpression(data.toMap(dropNulls = true).orEmpty())
+    override fun trackAdOpened(data: NitroAdImpressionData) = commonTrackAdOpened(data.toMap())
 
-    override fun getAdRewards(adUnitId: String): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pendingNullable()
-      commonGetAdRewards(adUnitId, onResult)
-      return promise
-    }
+    override fun trackAdLoaded(data: NitroAdImpressionData) = commonTrackAdLoaded(data.toMap())
 
-    override fun generateRewardVerificationToken(impressionId: String): AnyJSON =
-      AnyJSON.from(commonGenerateRewardVerificationToken(impressionId))
+    override fun trackAdRevenue(data: NitroAdRevenueData) = commonTrackAdRevenue(data.toMap())
 
-    override fun pollRewardVerification(clientTransactionId: String, trackingMetadata: AnyJSON): Promise<AnyJSON> {
-      val (promise, onResult) = PurchasesResult.pending()
-      commonPollRewardVerification(clientTransactionId, onResult, trackingMetadata.toMap(dropNulls = true))
-      return promise
-    }
+    override fun trackAdFailedToLoad(data: NitroAdFailedToLoadData) = commonTrackAdFailedToLoad(data.toMap())
+
+    override fun trackAdRewardEarnedUnverified(data: NitroAdImpressionData) = commonTrackAdRewardEarnedUnverified(data.toMap())
+
+    override fun trackRewardedAdPromptShown(data: NitroAdRewardPromptData) = commonTrackRewardedAdPromptShown(data.toMap())
+
+    override fun trackRewardedAdPromptAccepted(data: NitroAdRewardPromptData) =
+      commonTrackRewardedAdPromptAccepted(data.toMap())
+
+    override fun trackCustomPaywallImpression(impression: NitroCustomPaywallImpression) =
+      commonTrackCustomPaywallImpression(impression.toMap())
+
+    override fun getAdRewards(
+      adUnitId: String,
+      onSuccess: Callback<(adRewards: NitroConfiguredAdRewards?) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonGetAdRewards(adUnitId, HybridResult.nullableDecoding({ it.toNitroConfiguredAdRewards() }, onSuccess, onError))
+
+    override fun generateRewardVerificationToken(impressionId: String): NitroRewardVerificationToken =
+      MapReader(commonGenerateRewardVerificationToken(impressionId)).toNitroRewardVerificationToken()
+
+    override fun pollRewardVerification(
+      clientTransactionId: String,
+      trackingMetadata: NitroAdImpressionData?,
+      onSuccess: Callback<(verificationResult: NitroRewardVerificationResult) -> Unit>,
+      onError: Callback<(error: NitroPurchasesError) -> Unit>,
+    ) = commonPollRewardVerification(
+      clientTransactionId,
+      HybridResult.decoding({ it.toNitroRewardVerificationResult() }, onSuccess, onError),
+      trackingMetadata?.toMap(),
+    )
 
     // MARK: Helpers
 
-    private fun refundRequestUnsupported(): Promise<AnyJSON> =
-      PurchasesResult.resolved(PurchasesResult.unsupported("Refund requests are only available on iOS."))
+    private fun unsupported(message: String): NitroPurchasesError =
+      PurchasesErrorCode.UnsupportedError.toNitroPurchasesError(message)
+
+    private fun refundRequestUnsupported(): NitroPurchasesError = unsupported("Refund requests are only available on iOS.")
   }
 }

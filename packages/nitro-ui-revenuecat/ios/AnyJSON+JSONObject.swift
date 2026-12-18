@@ -18,11 +18,6 @@ extension AnyJSON {
     return try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
   }
 
-  /// Decodes this JSON to a dictionary without `null` values, or `nil` when it is not an object.
-  func dictionary() throws -> [String: Any]? {
-    return AnyJSON.removingNulls(try jsonObject()) as? [String: Any]
-  }
-
   private static func sanitize(_ value: Any?) -> Any {
     switch value {
     case nil, is NSNull:
@@ -47,19 +42,6 @@ extension AnyJSON {
       return url.absoluteString
     case let some?:
       return String(describing: some)
-    }
-  }
-
-  private static func removingNulls(_ value: Any) -> Any? {
-    switch value {
-    case is NSNull:
-      return nil
-    case let dictionary as [String: Any]:
-      return dictionary.compactMapValues { removingNulls($0) }
-    case let array as [Any]:
-      return array.compactMap { removingNulls($0) }
-    default:
-      return value
     }
   }
 }

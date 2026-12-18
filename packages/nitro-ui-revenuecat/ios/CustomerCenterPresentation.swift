@@ -10,21 +10,17 @@ final class CustomerCenterPresentation {
   private let proxy = CustomerCenterProxy()
   private let forwarder: CustomerCenterEventForwarder?
 
-  private init(onEvent: (any Callback<(AnyJSON), Void>)?) {
-    forwarder = onEvent.map { onEvent in CustomerCenterEventForwarder { event in onEvent(event) } }
+  private init(listener: NitroCustomerCenterListener?) {
+    forwarder = listener.map(CustomerCenterEventForwarder.init(listener:))
   }
 
   /// Presents the Customer Center and calls `completion` once it is dismissed.
-  static func present(
-    shouldShowCloseButton: Bool,
-    onEvent: (any Callback<(AnyJSON), Void>)?,
-    completion: @escaping () -> Void
-  ) {
-    let presentation = CustomerCenterPresentation(onEvent: onEvent)
+  static func present(listener: NitroCustomerCenterListener?, completion: @escaping () -> Void) {
+    let presentation = CustomerCenterPresentation(listener: listener)
     let id = ObjectIdentifier(presentation)
     active[id] = presentation
     presentation.proxy.delegate = presentation.forwarder
-    presentation.proxy.shouldShowCloseButton = shouldShowCloseButton
+    presentation.proxy.shouldShowCloseButton = true
     presentation.proxy.present {
       active.removeValue(forKey: id)
       completion()

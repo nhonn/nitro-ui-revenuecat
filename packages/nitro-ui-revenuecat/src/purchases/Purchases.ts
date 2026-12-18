@@ -19,7 +19,6 @@ import {
   UninitializedPurchasesError,
   UnsupportedPlatformError,
   VERIFICATION_RESULT,
-  normalizePurchasesError,
   type AccessTokenUpdatedListener,
   type AuthenticationErrorListener,
   type ConfiguredAdRewards,
@@ -75,7 +74,29 @@ import {
   shouldPurchasePromoProductListeners,
   trackedEventListeners,
 } from './listeners'
-import { toJSON, unwrap } from './nativeResult'
+import {
+  toConfiguredAdRewards,
+  toCustomerAttribute,
+  toCustomerInfo,
+  toIntroEligibility,
+  toLogInResult,
+  toMakePurchaseResult,
+  toNitroPresentedOfferingContext,
+  toOffering,
+  toOfferings,
+  toPromotionalOffer,
+  toRewardVerificationResult,
+  toRewardVerificationToken,
+  toStorefront,
+  toStoreProduct,
+  toStoreTransaction,
+  toVirtualCurrencies,
+  toWebPurchaseRedemptionResult,
+  toWinBackOffer,
+} from './models'
+import { nativeCall } from './purchasesError'
+import { toJSONRecord } from './jsonRecord'
+import { toNitroAdImpressionData } from './adData'
 import { throwIfNotConfigured, throwUnlessPlatform } from './platformGuards'
 import { PurchasesAdTracker } from './PurchasesAdTracker'
 import {
@@ -84,8 +105,11 @@ import {
   purchaseParamsOptions,
   storeProductOptions,
   subscriptionOptionOptions,
-  type NativePurchaseOptions,
 } from './purchaseOptions'
+import type { NitroConfiguredAdRewards } from '../specs/models/NitroConfiguredAdRewards'
+import type { NitroPurchaseOptions } from '../specs/models/NitroPurchaseOptions'
+import type { NitroStoreProduct } from '../specs/models/NitroStoreProduct'
+import type { NitroStoreProductDiscount } from '../specs/models/NitroStoreProductDiscount'
 import type {
   DebugEventListener,
   PurchasesConfiguration,
@@ -99,9 +123,12 @@ import type {
 let didInstallNativeListeners = false
 let adTracker: PurchasesAdTracker | undefined
 
-function purchase(options: NativePurchaseOptions): Promise<MakePurchaseResult> {
+function purchase(options: NitroPurchaseOptions): Promise<MakePurchaseResult> {
   throwIfNotConfigured()
-  return unwrap(NativePurchases.purchase(toJSON(options)))
+  return nativeCall(
+    (onSuccess, onError) => NativePurchases.purchase(options, onSuccess, onError),
+    toMakePurchaseResult,
+  )
 }
 
 function setReservedAttribute(attribute: ReservedAttribute, value: string | null): void {
@@ -117,17 +144,6 @@ function isPurchasesAreCompletedByMyApp(
     value !== null &&
     value.type === PURCHASES_ARE_COMPLETED_BY_TYPE.MY_APP
   )
-}
-
-function refundRequestStatus(status: number): REFUND_REQUEST_STATUS {
-  switch (status) {
-    case 0:
-      return REFUND_REQUEST_STATUS.SUCCESS
-    case 1:
-      return REFUND_REQUEST_STATUS.USER_CANCELLED
-    default:
-      return REFUND_REQUEST_STATUS.ERROR
-  }
 }
 
 function logToConsole(logLevel: LOG_LEVEL, message: string): void {
@@ -240,15 +256,30 @@ export class Purchases {
       installNativeListeners()
       didInstallNativeListeners = true
     }
-    NativePurchases.configure(
-      toJSON({
-        ...configuration,
-        appUserID: appUserID ?? undefined,
-        purchasesAreCompletedBy: purchasesAreCompletedByType,
-        storeKitVersion: storeKitVersionToUse,
-        iamEnabled,
-      }),
-    )
+    NativePurchases.configure({
+      apiKey,
+      appUserID: appUserID ?? undefined,
+      purchasesAreCompletedBy: purchasesAreCompletedByType,
+      storeKitVersion: storeKitVersionToUse,
+      iamEnabled,
+      userDefaultsSuiteName: configuration.userDefaultsSuiteName,
+      shouldShowInAppMessagesAutomatically: configuration.shouldShowInAppMessagesAutomatically,
+      entitlementVerificationMode: configuration.entitlementVerificationMode,
+      pendingTransactionsForPrepaidPlansEnabled:
+        configuration.pendingTransactionsForPrepaidPlansEnabled,
+      diagnosticsEnabled: configuration.diagnosticsEnabled,
+      adTrackingEnabled: configuration.adTrackingEnabled,
+      automaticDeviceIdentifierCollectionEnabled:
+        configuration.automaticDeviceIdentifierCollectionEnabled,
+      deviceIdentifierCollectionMode: configuration.deviceIdentifierCollectionMode,
+      preferredUILocaleOverride: configuration.preferredUILocaleOverride,
+      useExternalPurchaseCustomLinks: configuration.useExternalPurchaseCustomLinks,
+      enableExternalPurchasesInSimulator: configuration.enableExternalPurchasesInSimulator,
+      keychainAccessGroup: configuration.keychainAccessGroup,
+      forceAllowTestStoreInReleaseBuilds: dangerousSettings?.forceAllowTestStoreInReleaseBuilds,
+      store: configuration.useAmazon ? 'AMAZON' : configuration.store,
+      galaxyBillingMode: configuration.galaxyBillingMode,
+    })
     if (iamEnabled) {
       installAuthenticationListener()
     }
@@ -277,7 +308,7 @@ export class Purchases {
     purchasesAreCompletedBy: PURCHASES_ARE_COMPLETED_BY_TYPE,
   ): Promise<void> {
     throwIfNotConfigured()
-    NativePurchases.setPurchasesAreCompletedBy(purchasesAreCompletedBy)
+    NativePurchases.setPurchasesAreCompletedBy(`${purchasesAreCompletedBy}`)
   }
 
   /** Routes the SDK's network requests through a proxy. Call it before {@link Purchases.configure}. */
@@ -295,12 +326,12 @@ export class Purchases {
 
   /** @deprecated Use {@link Purchases.setLogLevel} instead. */
   static async setDebugLogsEnabled(enabled: boolean): Promise<void> {
-    NativePurchases.setLogLevel(enabled ? LOG_LEVEL.DEBUG : LOG_LEVEL.INFO)
+    NativePurchases.setLogLevel(enabled ? 'DEBUG' : 'INFO')
   }
 
   /** Sets the minimum level of the SDK's logs. */
   static async setLogLevel(level: LOG_LEVEL): Promise<void> {
-    NativePurchases.setLogLevel(level)
+    NativePurchases.setLogLevel(`${level}`)
   }
 
   /** Receives the SDK's logs instead of the console. */
@@ -403,7 +434,10 @@ export class Purchases {
   /** The current user's `CustomerInfo`, from the cache when it is fresh. */
   static async getCustomerInfo(): Promise<CustomerInfo> {
     throwIfNotConfigured()
-    return unwrap(NativePurchases.getCustomerInfo())
+    return nativeCall(
+      (onSuccess, onError) => NativePurchases.getCustomerInfo(onSuccess, onError),
+      toCustomerInfo,
+    )
   }
 
   /** Identifies the user with `appUserID`, aliasing an anonymous user's purchases to it. */
@@ -412,13 +446,19 @@ export class Purchases {
     if (typeof appUserID !== 'string') {
       throw new Error('appUserID needs to be a string')
     }
-    return unwrap(NativePurchases.logIn(appUserID))
+    return nativeCall(
+      (onSuccess, onError) => NativePurchases.logIn(appUserID, onSuccess, onError),
+      toLogInResult,
+    )
   }
 
   /** Logs out the current user and continues with a new anonymous user. */
   static async logOut(): Promise<CustomerInfo> {
     throwIfNotConfigured()
-    return unwrap(NativePurchases.logOut())
+    return nativeCall(
+      (onSuccess, onError) => NativePurchases.logOut(onSuccess, onError),
+      toCustomerInfo,
+    )
   }
 
   /** Experimental, with `iamEnabled`. Logs in with an identity provider's credential. */
@@ -427,7 +467,11 @@ export class Purchases {
     if (typeof identity !== 'object' || identity === null) {
       throw new Error('identity needs to be an object')
     }
-    return unwrap(NativePurchases.logInWithIdentity(toJSON(identity)))
+    const credential = { source: identity.source, token: identity.token, email: identity.email }
+    return nativeCall(
+      (onSuccess, onError) => NativePurchases.logInWithIdentity(credential, onSuccess, onError),
+      toCustomerInfo,
+    )
   }
 
   /** Experimental, with `iamEnabled`. The current access token, or `null`. */
@@ -445,7 +489,8 @@ export class Purchases {
   /** The store's country, or `null` when it is unknown. */
   static async getStorefront(): Promise<Storefront | null> {
     throwIfNotConfigured()
-    return (await unwrap<Storefront | null>(NativePurchases.getStorefront())) ?? null
+    const storefront = await NativePurchases.getStorefront()
+    return storefront === undefined ? null : toStorefront(storefront)
   }
 
   // MARK: Offerings and products
@@ -453,7 +498,10 @@ export class Purchases {
   /** The offerings configured in the RevenueCat dashboard. */
   static async getOfferings(): Promise<PurchasesOfferings> {
     throwIfNotConfigured()
-    return unwrap(NativePurchases.getOfferings())
+    return nativeCall(
+      (onSuccess, onError) => NativePurchases.getOfferings(onSuccess, onError),
+      toOfferings,
+    )
   }
 
   /** The offering for a placement, or `null` when none applies. */
@@ -461,17 +509,18 @@ export class Purchases {
     placementIdentifier: string,
   ): Promise<PurchasesOffering | null> {
     throwIfNotConfigured()
-    return (
-      (await unwrap<PurchasesOffering | null>(
-        NativePurchases.getCurrentOfferingForPlacement(placementIdentifier),
-      )) ?? null
-    )
+    const offering = await NativePurchases.getCurrentOfferingForPlacement(placementIdentifier)
+    return offering === undefined ? null : toOffering(offering)
   }
 
   /** Sends pending attributes, then fetches offerings again if they could depend on them. */
   static async syncAttributesAndOfferingsIfNeeded(): Promise<PurchasesOfferings> {
     throwIfNotConfigured()
-    return unwrap(NativePurchases.syncAttributesAndOfferingsIfNeeded())
+    return nativeCall(
+      (onSuccess, onError) =>
+        NativePurchases.syncAttributesAndOfferingsIfNeeded(onSuccess, onError),
+      toOfferings,
+    )
   }
 
   /** Sets Appstack attribution parameters and returns the offerings they select. */
@@ -479,7 +528,12 @@ export class Purchases {
     data: Record<string, unknown>,
   ): Promise<PurchasesOfferings> {
     throwIfNotConfigured()
-    return unwrap(NativePurchases.setAppstackAttributionParams(toJSON(data)))
+    const params = toJSONRecord(data)
+    return nativeCall(
+      (onSuccess, onError) =>
+        NativePurchases.setAppstackAttributionParams(params, onSuccess, onError),
+      toOfferings,
+    )
   }
 
   /** The store products for `productIdentifiers`. On Android, `type` selects subscriptions or one-time products. */
@@ -488,7 +542,11 @@ export class Purchases {
     type: PURCHASE_TYPE | PRODUCT_CATEGORY = PRODUCT_CATEGORY.SUBSCRIPTION,
   ): Promise<PurchasesStoreProduct[]> {
     throwIfNotConfigured()
-    return unwrap(NativePurchases.getProducts(productIdentifiers, type))
+    return nativeCall(
+      (onSuccess, onError) =>
+        NativePurchases.getProducts(productIdentifiers, `${type}`, onSuccess, onError),
+      (products: NitroStoreProduct[]) => products.map(toStoreProduct),
+    )
   }
 
   /** Whether the user is eligible for each product's free trial or introductory price. */
@@ -496,7 +554,13 @@ export class Purchases {
     productIdentifiers: string[],
   ): Promise<{ [productId: string]: IntroEligibility }> {
     throwIfNotConfigured()
-    return unwrap(NativePurchases.checkTrialOrIntroductoryPriceEligibility(productIdentifiers))
+    const eligibilities =
+      await NativePurchases.checkTrialOrIntroductoryPriceEligibility(productIdentifiers)
+    const result: { [productId: string]: IntroEligibility } = {}
+    for (const [productId, eligibility] of Object.entries(eligibilities)) {
+      result[productId] = toIntroEligibility(eligibility)
+    }
+    return result
   }
 
   /** iOS only. Signs a promotional offer for `product`. Resolves `undefined` on Android. */
@@ -511,7 +575,16 @@ export class Purchases {
     if (discount == null) {
       throw new Error('A discount is required')
     }
-    return unwrap(NativePurchases.getPromotionalOffer(product.identifier, discount.identifier))
+    return nativeCall(
+      (onSuccess, onError) =>
+        NativePurchases.getPromotionalOffer(
+          product.identifier,
+          discount.identifier,
+          onSuccess,
+          onError,
+        ),
+      toPromotionalOffer,
+    )
   }
 
   /** iOS 18 or later only. The win-back offers the user is eligible for. Resolves `undefined` on Android. */
@@ -522,7 +595,11 @@ export class Purchases {
     if (Platform.OS === 'android') {
       return undefined
     }
-    return unwrap(NativePurchases.getEligibleWinBackOffers(product.identifier))
+    return nativeCall(
+      (onSuccess, onError) =>
+        NativePurchases.getEligibleWinBackOffers(product.identifier, onSuccess, onError),
+      (offers: NitroStoreProductDiscount[]) => offers.map(toWinBackOffer),
+    )
   }
 
   /** iOS 18 or later only. The win-back offers for a package's product. Resolves `undefined` on Android. */
@@ -545,7 +622,7 @@ export class Purchases {
     upgradeInfo?: UpgradeInfo | null,
     type: PURCHASE_TYPE = PURCHASE_TYPE.SUBS,
   ): Promise<MakePurchaseResult> {
-    return purchase({ productIdentifier, type, ...productChangeOptions(upgradeInfo) })
+    return purchase({ productIdentifier, type: `${type}`, ...productChangeOptions(upgradeInfo) })
   }
 
   /** Purchases a store product. On Android, `productChangeInfo` upgrades or downgrades a subscription. */
@@ -647,19 +724,24 @@ export class Purchases {
   /** Restores the user's previous purchases. */
   static async restorePurchases(): Promise<CustomerInfo> {
     throwIfNotConfigured()
-    return unwrap(NativePurchases.restorePurchases())
+    return nativeCall(
+      (onSuccess, onError) => NativePurchases.restorePurchases(onSuccess, onError),
+      toCustomerInfo,
+    )
   }
 
   /** Syncs purchases made outside RevenueCat, such as by your own purchase code. */
   static async syncPurchases(): Promise<void> {
-    throwIfNotConfigured()
-    await unwrap(NativePurchases.syncPurchases())
+    await Purchases.syncPurchasesForResult()
   }
 
   /** Like {@link Purchases.syncPurchases}, and resolves with the updated `CustomerInfo`. */
   static async syncPurchasesForResult(): Promise<SyncPurchasesResult> {
     throwIfNotConfigured()
-    const customerInfo = await unwrap<CustomerInfo>(NativePurchases.syncPurchases())
+    const customerInfo = await nativeCall(
+      (onSuccess, onError) => NativePurchases.syncPurchases(onSuccess, onError),
+      toCustomerInfo,
+    )
     return { customerInfo }
   }
 
@@ -667,7 +749,14 @@ export class Purchases {
   static async syncAmazonPurchase(options: SyncAmazonPurchaseOptions): Promise<void> {
     throwUnlessPlatform('android')
     throwIfNotConfigured()
-    await unwrap(NativePurchases.syncAmazonPurchase(toJSON(options)))
+    NativePurchases.syncAmazonPurchase({
+      productID: options.productID,
+      receiptID: options.receiptID,
+      amazonUserID: options.amazonUserID,
+      isoCurrencyCode: options.isoCurrencyCode ?? undefined,
+      price: options.price ?? undefined,
+      purchaseTime: options.purchaseTime,
+    })
   }
 
   /** @deprecated Use {@link Purchases.syncAmazonPurchase} instead. */
@@ -692,12 +781,17 @@ export class Purchases {
   static async recordPurchase(productID: string): Promise<PurchasesStoreTransaction> {
     throwUnlessPlatform('ios')
     throwIfNotConfigured()
-    return unwrap(NativePurchases.recordPurchase(productID))
+    return nativeCall(
+      (onSuccess, onError) => NativePurchases.recordPurchase(productID, onSuccess, onError),
+      toStoreTransaction,
+    )
   }
 
   /** Whether the device can make payments, optionally with each of `features` on Android. */
   static async canMakePayments(features: BILLING_FEATURE[] = []): Promise<boolean> {
-    return unwrap(NativePurchases.canMakePayments(features))
+    return nativeCall<boolean>((onSuccess, onError) =>
+      NativePurchases.canMakePayments(features, onSuccess, onError),
+    )
   }
 
   /** iOS only. Collects the AdServices attribution token. Has no effect on Android. */
@@ -720,8 +814,8 @@ export class Purchases {
   static async beginRefundRequestForActiveEntitlement(): Promise<REFUND_REQUEST_STATUS> {
     throwIfNotConfigured()
     throwUnlessPlatform('ios')
-    return refundRequestStatus(
-      await unwrap<number>(NativePurchases.beginRefundRequestForActiveEntitlement()),
+    return nativeCall<REFUND_REQUEST_STATUS>((onSuccess, onError) =>
+      NativePurchases.beginRefundRequestForActiveEntitlement(onSuccess, onError),
     )
   }
 
@@ -731,9 +825,11 @@ export class Purchases {
   ): Promise<REFUND_REQUEST_STATUS> {
     throwIfNotConfigured()
     throwUnlessPlatform('ios')
-    return refundRequestStatus(
-      await unwrap<number>(
-        NativePurchases.beginRefundRequestForEntitlement(entitlementInfo.identifier),
+    return nativeCall<REFUND_REQUEST_STATUS>((onSuccess, onError) =>
+      NativePurchases.beginRefundRequestForEntitlement(
+        entitlementInfo.identifier,
+        onSuccess,
+        onError,
       ),
     )
   }
@@ -744,8 +840,8 @@ export class Purchases {
   ): Promise<REFUND_REQUEST_STATUS> {
     throwIfNotConfigured()
     throwUnlessPlatform('ios')
-    return refundRequestStatus(
-      await unwrap<number>(NativePurchases.beginRefundRequestForProduct(storeProduct.identifier)),
+    return nativeCall<REFUND_REQUEST_STATUS>((onSuccess, onError) =>
+      NativePurchases.beginRefundRequestForProduct(storeProduct.identifier, onSuccess, onError),
     )
   }
 
@@ -753,13 +849,15 @@ export class Purchases {
   static async showManageSubscriptions(): Promise<void> {
     throwIfNotConfigured()
     throwUnlessPlatform('ios')
-    await unwrap(NativePurchases.showManageSubscriptions())
+    await nativeCall<void>((onSuccess, onError) =>
+      NativePurchases.showManageSubscriptions(onSuccess, onError),
+    )
   }
 
   /** Shows the store's pending in-app messages, such as billing issues. `messageTypes` limits the types. */
   static async showInAppMessages(messageTypes?: IN_APP_MESSAGE_TYPE[]): Promise<void> {
     throwIfNotConfigured()
-    await unwrap(NativePurchases.showInAppMessages(messageTypes))
+    await NativePurchases.showInAppMessages(messageTypes)
   }
 
   /** A web purchase redemption for `urlString`, or `null` when it is not a redemption link. */
@@ -776,13 +874,11 @@ export class Purchases {
     webPurchaseRedemption: WebPurchaseRedemption,
   ): Promise<WebPurchaseRedemptionResult> {
     throwIfNotConfigured()
-    const result = await unwrap<WebPurchaseRedemptionResult>(
-      NativePurchases.redeemWebPurchase(webPurchaseRedemption.redemptionLink),
+    return nativeCall(
+      (onSuccess, onError) =>
+        NativePurchases.redeemWebPurchase(webPurchaseRedemption.redemptionLink, onSuccess, onError),
+      toWebPurchaseRedemptionResult,
     )
-    if ('error' in result) {
-      normalizePurchasesError(result.error)
-    }
-    return result
   }
 
   // MARK: Virtual currencies
@@ -790,15 +886,17 @@ export class Purchases {
   /** The user's virtual currency balances. */
   static async getVirtualCurrencies(): Promise<PurchasesVirtualCurrencies> {
     throwIfNotConfigured()
-    return unwrap(NativePurchases.getVirtualCurrencies())
+    return nativeCall(
+      (onSuccess, onError) => NativePurchases.getVirtualCurrencies(onSuccess, onError),
+      toVirtualCurrencies,
+    )
   }
 
   /** The cached virtual currency balances, or `null` when none are cached. */
   static async getCachedVirtualCurrencies(): Promise<PurchasesVirtualCurrencies | null> {
     throwIfNotConfigured()
-    return (
-      (NativePurchases.getCachedVirtualCurrencies() as PurchasesVirtualCurrencies | null) ?? null
-    )
+    const virtualCurrencies = NativePurchases.getCachedVirtualCurrencies()
+    return virtualCurrencies === undefined ? null : toVirtualCurrencies(virtualCurrencies)
   }
 
   /** Discards the cached virtual currency balances. */
@@ -812,11 +910,15 @@ export class Purchases {
     options: SpendVirtualCurrenciesOptions,
   ): Promise<PurchasesVirtualCurrencies> {
     throwIfNotConfigured()
-    return unwrap(
-      NativePurchases.spendVirtualCurrencies(
-        toJSON(options.amounts),
-        options.reference ?? undefined,
-      ),
+    return nativeCall(
+      (onSuccess, onError) =>
+        NativePurchases.spendVirtualCurrencies(
+          options.amounts,
+          options.reference ?? undefined,
+          onSuccess,
+          onError,
+        ),
+      toVirtualCurrencies,
     )
   }
 
@@ -825,13 +927,17 @@ export class Purchases {
   /** Sets custom attributes. A `null` value deletes its attribute. */
   static async setAttributes(attributes: { [key: string]: string | null }): Promise<void> {
     throwIfNotConfigured()
-    NativePurchases.setAttributes(toJSON(attributes))
+    const values: Record<string, string | undefined> = {}
+    for (const [key, value] of Object.entries(attributes)) {
+      values[key] = value ?? undefined
+    }
+    NativePurchases.setAttributes(values)
   }
 
   /** The current user's attributes. */
   static async getAttributesForCurrentUser(): Promise<CustomerAttribute[]> {
     throwIfNotConfigured()
-    return NativePurchases.getAttributesForCurrentUser() as unknown as CustomerAttribute[]
+    return NativePurchases.getAttributesForCurrentUser().map(toCustomerAttribute)
   }
 
   static async setEmail(email: string | null): Promise<void> {
@@ -955,7 +1061,7 @@ export class Purchases {
       )
       return
     }
-    NativePurchases.setAppsFlyerConversionData(toJSON(conversionData.data ?? null))
+    NativePurchases.setAppsFlyerConversionData(toJSONRecord(conversionData.data ?? {}))
   }
 
   // MARK: Ads and paywall analytics
@@ -974,21 +1080,22 @@ export class Purchases {
   ): Promise<void> {
     throwIfNotConfigured()
     const options = params ?? {}
-    NativePurchases.trackCustomPaywallImpression(
-      toJSON({
-        paywallId: options.paywallId ?? null,
-        offeringId: options.offering?.identifier ?? options.offeringId ?? null,
-        presentedOfferingContext:
-          options.offering?.availablePackages?.[0]?.presentedOfferingContext ?? null,
-      }),
-    )
+    NativePurchases.trackCustomPaywallImpression({
+      paywallId: options.paywallId ?? undefined,
+      offeringId: options.offering?.identifier ?? options.offeringId ?? undefined,
+      presentedOfferingContext: toNitroPresentedOfferingContext(
+        options.offering?.availablePackages?.[0]?.presentedOfferingContext,
+      ),
+    })
   }
 
   /** The rewards configured for a rewarded ad unit, or `null`. */
   static async getAdRewards(adUnitId: string): Promise<ConfiguredAdRewards | null> {
     throwIfNotConfigured()
-    return (
-      (await unwrap<ConfiguredAdRewards | null>(NativePurchases.getAdRewards(adUnitId))) ?? null
+    return nativeCall(
+      (onSuccess, onError) => NativePurchases.getAdRewards(adUnitId, onSuccess, onError),
+      (adRewards: NitroConfiguredAdRewards | undefined) =>
+        adRewards === undefined ? null : toConfiguredAdRewards(adRewards),
     )
   }
 
@@ -997,9 +1104,7 @@ export class Purchases {
     impressionId: string,
   ): Promise<RewardVerificationToken> {
     throwIfNotConfigured()
-    return NativePurchases.generateRewardVerificationToken(
-      impressionId,
-    ) as unknown as RewardVerificationToken
+    return toRewardVerificationToken(NativePurchases.generateRewardVerificationToken(impressionId))
   }
 
   /** Waits for RevenueCat to verify a rewarded ad's reward. */
@@ -1008,8 +1113,12 @@ export class Purchases {
     trackingMetadata?: RewardedAdTrackingMetadata,
   ): Promise<RewardVerificationResult> {
     throwIfNotConfigured()
-    return unwrap(
-      NativePurchases.pollRewardVerification(clientTransactionId, toJSON(trackingMetadata)),
+    const metadata =
+      trackingMetadata === undefined ? undefined : toNitroAdImpressionData(trackingMetadata)
+    return nativeCall(
+      (onSuccess, onError) =>
+        NativePurchases.pollRewardVerification(clientTransactionId, metadata, onSuccess, onError),
+      toRewardVerificationResult,
     )
   }
 }

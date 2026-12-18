@@ -1,8 +1,8 @@
 import { PAYWALL_RESULT } from '@revenuecat/purchases-typescript-internal'
 import { NativePurchasesUI } from '../specs/NativePurchasesUI.nitro'
-import { toJSON } from '../purchases/nativeResult'
+import { toNitroPresentedOfferingContext } from '../purchases/models'
 import { convertCustomVariablesToNativeMap } from './customVariables'
-import { dispatchPaywallEvent } from './dispatchEvents'
+import { createPaywallListener } from './nativeListeners'
 import type { PaywallCallbacks, PresentPaywallParams } from './types'
 
 /** Presents a paywall, only when the user lacks `requiredEntitlementIdentifier` if it is set. */
@@ -17,16 +17,17 @@ export async function presentPaywall(
       (name) => typeof callbacks[name] === 'function',
     )
   const result = await NativePurchasesUI.presentPaywall(
-    toJSON({
+    {
       requiredEntitlementIdentifier,
       offeringIdentifier: offering?.identifier,
-      presentedOfferingContext: offering?.availablePackages?.[0]?.presentedOfferingContext,
+      presentedOfferingContext: toNitroPresentedOfferingContext(
+        offering?.availablePackages?.[0]?.presentedOfferingContext,
+      ),
       displayCloseButton,
       fontName: fontFamily ?? undefined,
-      customVariables: convertCustomVariablesToNativeMap(customVariables) ?? undefined,
-      jsResumesPurchase: typeof callbacks?.onPurchasePackageInitiated === 'function',
-    }),
-    hasCallbacks && callbacks ? (event) => dispatchPaywallEvent(event, callbacks) : undefined,
+      customVariables: convertCustomVariablesToNativeMap(customVariables),
+    },
+    hasCallbacks && callbacks ? createPaywallListener(() => callbacks, true) : undefined,
   )
-  return (PAYWALL_RESULT as Record<string, PAYWALL_RESULT>)[result] ?? PAYWALL_RESULT.ERROR
+  return PAYWALL_RESULT[result]
 }

@@ -1,14 +1,15 @@
-import type { AnyJSON } from 'nitro-core'
 import type { SharedViewProps } from 'nitro-ui-renderer'
+import { useEffectEvent } from 'react'
+import type { NitroPaywallListener } from '../specs/models/NitroPaywallListener'
 import type { PaywallView } from '../specs/PaywallView.nitro'
-import { toJSON } from '../purchases/nativeResult'
+import { toNitroPresentedOfferingContext, toPackage } from '../purchases/models'
 import { convertCustomVariablesToNativeMap } from './customVariables'
-import { dispatchPaywallEvent } from './dispatchEvents'
+import { createPaywallListener } from './nativeListeners'
 import { NativePaywallView } from './nativeViews'
 import { resolvePurchaseLogic, type PurchaseLogic } from './purchaseLogic'
 import type { FullScreenPaywallViewOptions, PaywallCallbacks } from './types'
 import { stripPaywallCallbacks } from './stripPaywallCallbacks'
-import { useNativeEvents } from './useNativeEvents'
+import { useNativeListener } from './useNativeListener'
 
 /** Props for `RevenueCatUI.Paywall`. */
 export interface FullScreenPaywallViewProps
@@ -28,36 +29,46 @@ export function Paywall({
   layout,
   ...props
 }: FullScreenPaywallViewProps) {
-  const callbacks: PaywallCallbacks = props
-  const ref = useNativeEvents<PaywallView>((event: AnyJSON) => {
-    if (dispatchPaywallEvent(event, callbacks)) return
-    const { type, requestId, packageBeingPurchased } = event as unknown as {
-      type: string
-      requestId: string
-      packageBeingPurchased: Parameters<PurchaseLogic['performPurchase']>[0]['packageToPurchase']
-    }
-    if (type === 'onDismiss') {
-      onDismiss?.()
-    } else if (type === 'onPerformPurchase' && purchaseLogic) {
-      void resolvePurchaseLogic(requestId, () =>
-        purchaseLogic.performPurchase({ packageToPurchase: packageBeingPurchased }),
-      )
-    } else if (type === 'onPerformRestore' && purchaseLogic) {
-      void resolvePurchaseLogic(requestId, () => purchaseLogic.performRestore())
-    }
-  })
+  const latest = useEffectEvent(() => ({
+    callbacks: props as PaywallCallbacks,
+    onDismiss,
+    purchaseLogic,
+  }))
+  const ref = useNativeListener<PaywallView, NitroPaywallListener>(() => ({
+    ...createPaywallListener(() => latest().callbacks),
+    onDismiss: () => latest().onDismiss?.(),
+    onPerformPurchase: (packageToPurchase, requestId) => {
+      const logic = latest().purchaseLogic
+      if (logic) {
+        void resolvePurchaseLogic(requestId, () =>
+          logic.performPurchase({ packageToPurchase: toPackage(packageToPurchase) }),
+        )
+      }
+    },
+    onPerformRestore: (requestId) => {
+      const logic = latest().purchaseLogic
+      if (logic) {
+        void resolvePurchaseLogic(requestId, () => logic.performRestore())
+      }
+    },
+  }))
+  const offering = options?.offering ?? undefined
   return (
     <NativePaywallView
       ref={ref}
       layout={{ flex: 1, ...layout }}
-      options={toJSON({
-        offering: options?.offering ?? undefined,
+      options={{
+        offeringIdentifier: offering?.identifier,
+        presentedOfferingContext: toNitroPresentedOfferingContext(
+          offering?.availablePackages?.[0]?.presentedOfferingContext,
+        ),
         fontFamily: options?.fontFamily ?? undefined,
         displayCloseButton: options?.displayCloseButton ?? false,
-        customVariables: convertCustomVariablesToNativeMap(options?.customVariables) ?? undefined,
+        customVariables: convertCustomVariablesToNativeMap(options?.customVariables),
+        footer: false,
         hasPurchaseLogic: purchaseLogic !== undefined,
         jsResumesPurchase: typeof props.onPurchasePackageInitiated === 'function',
-      })}
+      }}
       {...stripPaywallCallbacks(props)}
     />
   )

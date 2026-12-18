@@ -8,24 +8,15 @@ import {
   type SubscriptionOption,
   type UpgradeInfo,
 } from '@revenuecat/purchases-typescript-internal'
-
-/** The purchase parameters purchases-hybrid-common's `purchase(options)` reads on iOS and Android. */
-export interface NativePurchaseOptions {
-  productIdentifier?: string
-  packageIdentifier?: string
-  optionIdentifier?: string
-  type?: string
-  presentedOfferingContext?: object | null
-  signedDiscountTimestamp?: string
-  winBackOfferID?: string
-  googleOldProductId?: string
-  storeReplacementMode?: string
-  googleIsPersonalizedPrice?: boolean
-}
+import type { NitroPurchaseOptions } from '../specs/models/NitroPurchaseOptions'
+import type { NitroStoreReplacementMode } from '../specs/models/NitroStoreReplacementMode'
+import { toNitroPresentedOfferingContext } from './models'
 
 type ProductChangeInfo = GoogleProductChangeInfo | StoreProductChangeInfo | UpgradeInfo
 
-const REPLACEMENT_MODE_BY_PRORATION_MODE: Partial<Record<PRORATION_MODE, string>> = {
+const REPLACEMENT_MODE_BY_PRORATION_MODE: Partial<
+  Record<PRORATION_MODE, NitroStoreReplacementMode>
+> = {
   [PRORATION_MODE.IMMEDIATE_WITH_TIME_PRORATION]: 'WITH_TIME_PRORATION',
   [PRORATION_MODE.IMMEDIATE_AND_CHARGE_PRORATED_PRICE]: 'CHARGE_PRORATED_PRICE',
   [PRORATION_MODE.IMMEDIATE_WITHOUT_PRORATION]: 'WITHOUT_PRORATION',
@@ -36,7 +27,7 @@ const REPLACEMENT_MODE_BY_PRORATION_MODE: Partial<Record<PRORATION_MODE, string>
 /** The Google Play product change fields for `changeInfo`, accepting the current and deprecated shapes. */
 export function productChangeOptions(
   changeInfo: ProductChangeInfo | null | undefined,
-): Pick<NativePurchaseOptions, 'googleOldProductId' | 'storeReplacementMode'> {
+): Pick<NitroPurchaseOptions, 'googleOldProductId' | 'storeReplacementMode'> {
   if (changeInfo == null) {
     return {}
   }
@@ -44,7 +35,7 @@ export function productChangeOptions(
     'oldProductIdentifier' in changeInfo ? changeInfo.oldProductIdentifier : changeInfo.oldSKU
   const replacementMode =
     'replacementMode' in changeInfo && changeInfo.replacementMode != null
-      ? changeInfo.replacementMode
+      ? (`${changeInfo.replacementMode}` as const)
       : 'prorationMode' in changeInfo && changeInfo.prorationMode != null
         ? REPLACEMENT_MODE_BY_PRORATION_MODE[changeInfo.prorationMode]
         : undefined
@@ -52,33 +43,33 @@ export function productChangeOptions(
 }
 
 /** The purchase parameters for a {@link PurchasesStoreProduct}. */
-export function storeProductOptions(product: PurchasesStoreProduct): NativePurchaseOptions {
+export function storeProductOptions(product: PurchasesStoreProduct): NitroPurchaseOptions {
   return {
     productIdentifier: product.identifier,
-    type: product.productCategory ?? undefined,
-    presentedOfferingContext: product.presentedOfferingContext,
+    type: product.productCategory == null ? undefined : `${product.productCategory}`,
+    presentedOfferingContext: toNitroPresentedOfferingContext(product.presentedOfferingContext),
   }
 }
 
 /** The purchase parameters for a {@link PurchasesPackage}. */
-export function packageOptions(aPackage: PurchasesPackage): NativePurchaseOptions {
+export function packageOptions(aPackage: PurchasesPackage): NitroPurchaseOptions {
   return {
     packageIdentifier: aPackage.identifier,
-    presentedOfferingContext: aPackage.presentedOfferingContext,
+    presentedOfferingContext: toNitroPresentedOfferingContext(aPackage.presentedOfferingContext),
   }
 }
 
 /** The purchase parameters for a Google Play {@link SubscriptionOption}. */
-export function subscriptionOptionOptions(option: SubscriptionOption): NativePurchaseOptions {
+export function subscriptionOptionOptions(option: SubscriptionOption): NitroPurchaseOptions {
   return {
     productIdentifier: option.productId,
     optionIdentifier: option.id,
-    presentedOfferingContext: option.presentedOfferingContext,
+    presentedOfferingContext: toNitroPresentedOfferingContext(option.presentedOfferingContext),
   }
 }
 
 /** The purchase parameters for {@link PurchaseParams}, the shape `Purchases.purchase` takes. */
-export function purchaseParamsOptions(params: PurchaseParams): NativePurchaseOptions {
+export function purchaseParamsOptions(params: PurchaseParams): NitroPurchaseOptions {
   const item = params.itemToPurchase
   const itemOptions =
     'product' in item && 'offeringIdentifier' in item

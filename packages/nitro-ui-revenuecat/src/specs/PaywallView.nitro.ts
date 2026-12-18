@@ -1,5 +1,7 @@
-import { Android, iOS, type AnyJSON } from 'nitro-core'
+import { Android, iOS } from 'nitro-core'
 import type { View } from 'nitro-ui-renderer/hybrids'
+import type { NitroPaywallListener } from './models/NitroPaywallListener'
+import type { NitroPaywallViewOptions } from './models/NitroPaywallViewOptions'
 
 export * from '#nitro/PaywallView'
 
@@ -11,12 +13,7 @@ export * from '#nitro/PaywallView'
 @Android({ language: 'kotlin', implementation: { className: 'HybridPaywallView' } })
 export declare class PaywallView extends View {
   public constructor()
-  /**
-   * Sets `offering`, `fontFamily`, `displayCloseButton` and `customVariables`, plus `footer`, `hasPurchaseLogic`
-   * and `jsResumesPurchase`. The paywall is created from the first options, so `footer`, `hasPurchaseLogic` and
-   * `customVariables` only apply before the view is first shown. A footer paywall sizes its height to its content.
-   */
-  setOptions(options: AnyJSON): void
-  /** Receives the paywall's `{ type, ...body }` events, or stops them with `undefined`. */
-  setOnEvent(callback: ((event: AnyJSON) => void) | undefined): void
+  setOptions(options: NitroPaywallViewOptions): void
+  /** Receives the paywall's events, or stops them with `undefined`. */
+  setListener(listener: NitroPaywallListener | undefined): void
 }

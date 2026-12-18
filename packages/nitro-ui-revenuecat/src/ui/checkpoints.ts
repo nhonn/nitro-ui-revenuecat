@@ -5,7 +5,11 @@ import type {
   PurchasesStoreProduct,
 } from '@revenuecat/purchases-typescript-internal'
 import { NativePurchasesUI } from '../specs/NativePurchasesUI.nitro'
-import { toJSON } from '../purchases/nativeResult'
+import type { NitroCheckpointResult } from '../specs/models/NitroCheckpointResult'
+import type { NitroErrorDialogOutcome } from '../specs/models/NitroErrorDialogOutcome'
+import type { NitroPaywallPresentationParams } from '../specs/models/NitroPaywallPresentationParams'
+import { toOffering } from '../purchases/models'
+import { nitroModelConverter } from '../purchases/nitroModel'
 import {
   convertCustomVariablesToNativeMap,
   customVariablesFromNativeMap,
@@ -97,17 +101,18 @@ export interface CheckpointParams {
   paywallPresenter?: PaywallPresenter | null
 }
 
-type CheckpointEvent =
-  | { type: 'passed'; result: CheckpointResult }
-  | { type: 'error'; code: string; message: string }
-  | { type: 'errorDialogRequested'; requestId: string; error: CheckpointError }
-  | {
-      type: 'paywallPresentation'
-      requestId: string
-      params: Omit<PaywallPresentationParams, 'customVariables'> & {
-        customVariables?: Record<string, unknown> | null
-      }
-    }
+const toCheckpointResult = nitroModelConverter<NitroCheckpointResult, CheckpointResult>()
+
+function toPaywallPresentationParams(
+  params: NitroPaywallPresentationParams,
+): PaywallPresentationParams {
+  return {
+    checkpointIdentifier: params.checkpointIdentifier,
+    customVariables: customVariablesFromNativeMap(params.customVariables),
+    presentationMode: FLOW_PRESENTATION_MODE[params.presentationMode],
+    offering: toOffering(params.offering),
+  }
+}
 
 let nextCallId = 0
 const callIdPrefix = `${Date.now()}-${Math.random()}`
@@ -136,13 +141,16 @@ function toErrorDialogOutcome(value: unknown): CheckpointErrorDialogOutcome {
   )
 }
 
-function toNativeErrorDialogOutcome(outcome: CheckpointErrorDialogOutcome) {
+function toNativeErrorDialogOutcome(
+  outcome: CheckpointErrorDialogOutcome,
+): NitroErrorDialogOutcome {
   if (outcome.type !== 'show') {
-    return outcome
+    return { type: outcome.type }
   }
   return {
     type: 'show',
-    dialog: { message: outcome.dialog.message, buttonTitle: outcome.dialog.primaryButtonTitle },
+    message: outcome.dialog.message,
+    buttonTitle: outcome.dialog.primaryButtonTitle,
   }
 }
 
@@ -166,10 +174,7 @@ export function checkpoint(
   let detached = false
   let activePaywallRequestId: string | undefined
 
-  const presentPaywall = (
-    requestId: string,
-    event: Extract<CheckpointEvent, { type: 'paywallPresentation' }>,
-  ) => {
+  const presentPaywall = (requestId: string, presentation: NitroPaywallPresentationParams) => {
     if (!paywallPresenter) {
       return
     }
@@ -187,9 +192,8 @@ export function checkpoint(
       }
     }
     try {
-      const customVariables = customVariablesFromNativeMap(event.params.customVariables)
-      Promise.resolve(paywallPresenter({ ...event.params, customVariables }, complete)).catch(() =>
-        complete(PAYWALL_PRESENTATION_RESULT.NAVIGATED_BACK),
+      Promise.resolve(paywallPresenter(toPaywallPresentationParams(presentation), complete)).catch(
+        () => complete(PAYWALL_PRESENTATION_RESULT.NAVIGATED_BACK),
       )
     } catch {
       complete(PAYWALL_PRESENTATION_RESULT.NAVIGATED_BACK)
@@ -210,38 +214,29 @@ export function checkpoint(
       )
     }
     if (!detached) {
-      NativePurchasesUI.resolveErrorDialog(requestId, toJSON(toNativeErrorDialogOutcome(outcome)))
+      NativePurchasesUI.resolveErrorDialog(requestId, toNativeErrorDialogOutcome(outcome))
     }
   }
 
-  NativePurchasesUI.checkpoint(
+  NativePurchasesUI.checkpoint({
     identifier,
     callId,
-    toJSON(convertCustomVariablesToNativeMap(params.customVariables)),
-    params.presentationMode ?? FLOW_PRESENTATION_MODE.DEFAULT,
-    errorDialogFactory !== undefined,
-    paywallPresenter != null,
-    (json) => {
-      const event = json as unknown as CheckpointEvent
-      switch (event.type) {
-        case 'passed':
-          if (isActive) {
-            isActive = false
-            onPassed(event.result)
-          }
-          break
-        case 'error':
-          isActive = false
-          break
-        case 'errorDialogRequested':
-          void answerErrorDialog(event.requestId, event.error)
-          break
-        case 'paywallPresentation':
-          presentPaywall(event.requestId, event)
-          break
+    customVariables: convertCustomVariablesToNativeMap(params.customVariables),
+    presentationMode: params.presentationMode ?? FLOW_PRESENTATION_MODE.DEFAULT,
+    onPassed: (result) => {
+      if (isActive) {
+        isActive = false
+        onPassed(toCheckpointResult(result))
       }
     },
-  )
+    onError: () => {
+      isActive = false
+    },
+    onPaywallPresentationRequested: paywallPresenter ? presentPaywall : undefined,
+    onErrorDialogRequested: errorDialogFactory
+      ? (requestId, error) => void answerErrorDialog(requestId, error)
+      : undefined,
+  })
 
   return () => {
     isActive = false

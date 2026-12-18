@@ -2,11 +2,11 @@ package com.margelo.nitro.nitrouirevenuecat
 
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
-import com.margelo.nitro.core.AnyJSON
-import com.margelo.nitro.core.Callback
+import android.util.Log
 import com.margelo.nitro.core.Promise
 import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.renderer.AndroidHost
+import com.revenuecat.purchases.PresentedOfferingContext
 import com.revenuecat.purchases.hybridcommon.ui.CheckpointListener
 import com.revenuecat.purchases.hybridcommon.ui.HybridPurchaseLogicBridge
 import com.revenuecat.purchases.hybridcommon.ui.PaywallListenerWrapper
@@ -26,38 +26,35 @@ class HybridNativePurchasesUI : HybridNativePurchasesUISpec() {
   companion object : HybridNativePurchasesUISpec.Companion {
     // MARK: Paywalls
 
-    override fun presentPaywall(options: AnyJSON, onEvent: Callback<(event: AnyJSON) -> Unit>?): Promise<String> {
-      val values = options.toMap(dropNulls = true).orEmpty()
-      val offeringIdentifier = values["offeringIdentifier"] as? String
+    override fun presentPaywall(options: NitroPresentPaywallOptions, listener: NitroPaywallListener?): Promise<NitroPaywallResult> {
+      val offeringIdentifier = options.offeringIdentifier
       val paywallSource =
         if (offeringIdentifier != null) {
           PaywallSource.OfferingIdentifierWithPresentedOfferingContext(
             offeringIdentifier,
-            PresentedOfferingContextValues.toContext(offeringIdentifier, values["presentedOfferingContext"] as? Map<*, *>),
+            options.presentedOfferingContext?.toPresentedOfferingContext()
+              ?: PresentedOfferingContext(offeringIdentifier),
           )
         } else {
           PaywallSource.DefaultOffering
         }
       val activity = AndroidHost.activity
-      val promise = Promise<String>()
+      val promise = Promise<NitroPaywallResult>()
       presentPaywallFromFragment(
         activity,
         PresentPaywallOptions(
           paywallResultListener =
             object : PaywallResultListener {
-              override fun onPaywallResult(paywallResult: String) = promise.resolve(paywallResult)
+              override fun onPaywallResult(paywallResult: String) =
+                promise.resolve(NitroPaywallResult.fromString(paywallResult) ?: NitroPaywallResult.ERROR)
             },
           paywallSource = paywallSource,
-          requiredEntitlementIdentifier = values["requiredEntitlementIdentifier"] as? String,
-          shouldDisplayDismissButton = values["displayCloseButton"] as? Boolean,
-          fontFamily = (values["fontName"] as? String)?.let { name -> PaywallFonts.paywallFontFamily(name, activity.assets) },
-          customVariables = NativeCustomVariables.from(values["customVariables"] as? Map<*, *>),
+          requiredEntitlementIdentifier = options.requiredEntitlementIdentifier,
+          shouldDisplayDismissButton = options.displayCloseButton,
+          fontFamily = options.fontName?.let { name -> PaywallFonts.paywallFontFamily(name, activity.assets) },
+          customVariables = options.customVariables?.mapValues { (_, value) -> value.rawValue },
           paywallListener =
-            onEvent?.let { onEvent ->
-              PaywallEventForwarder(values["jsResumesPurchase"] as? Boolean ?: false) { event ->
-                onEvent.callAndForget(event)
-              }
-            },
+            listener?.let { PaywallEventForwarder(jsResumesPurchase = it.onPurchasePackageInitiated != null) { it } },
         ),
       )
       return promise
@@ -66,65 +63,89 @@ class HybridNativePurchasesUI : HybridNativePurchasesUISpec() {
     override fun resumePurchasePackageInitiated(requestId: String, shouldProceed: Boolean) =
       PaywallListenerWrapper.resumePurchasePackageInitiated(requestId, shouldProceed)
 
-    override fun resolvePurchaseLogicResult(requestId: String, purchaseLogicResult: String, errorMessage: String?) =
-      HybridPurchaseLogicBridge.resolveResult(requestId, purchaseLogicResult, errorMessage)
+    override fun resolvePurchaseLogicResult(
+      requestId: String,
+      purchaseLogicResult: NitroPurchaseLogicResult,
+      errorMessage: String?,
+    ) = HybridPurchaseLogicBridge.resolveResult(requestId, purchaseLogicResult.stringValue, errorMessage)
 
     // MARK: Customer Center
 
-    override fun presentCustomerCenter(options: AnyJSON, onEvent: Callback<(event: AnyJSON) -> Unit>?): Promise<Unit> {
+    override fun presentCustomerCenter(listener: NitroCustomerCenterListener?): Promise<Unit> {
       val promise = Promise<Unit>()
       CustomerCenterPresentation.present(
         AndroidHost.activity,
-        onEvent?.let { onEvent -> CustomerCenterEventForwarder { event -> onEvent.callAndForget(event) } },
+        listener?.let { CustomerCenterEventForwarder { it } },
       ) { promise.resolve(Unit) }
       return promise
     }
 
     // MARK: Checkpoints
 
-    override fun checkpoint(
-      identifier: String,
-      callId: String,
-      customVariables: AnyJSON,
-      presentationMode: String,
-      hasErrorDialogFactory: Boolean,
-      useCustomPresenter: Boolean,
-      onEvent: Callback<(event: AnyJSON) -> Unit>,
-    ) {
+    override fun checkpoint(options: NitroCheckpointOptions) {
       val listener =
         object : CheckpointListener {
-          override fun onCheckpointPassed(result: Map<String, Any?>) =
-            onEvent.callAndForget(UIEvent.make("passed", mapOf("result" to result)))
+          override fun onCheckpointPassed(result: Map<String, Any?>) {
+            val checkpointResult =
+              try {
+                MapReader(result).toNitroCheckpointResult()
+              } catch (error: IllegalStateException) {
+                options.onError.callAndForget("UNREADABLE_RESULT", "Could not read the checkpoint's result: ${error.message}")
+                return
+              }
+            options.onPassed.callAndForget(checkpointResult)
+          }
 
-          override fun onCheckpointError(code: String, message: String) =
-            onEvent.callAndForget(UIEvent.make("error", mapOf("code" to code, "message" to message)))
+          override fun onCheckpointError(code: String, message: String) = options.onError.callAndForget(code, message)
 
-          override fun onPaywallPresentationRequested(requestId: String, params: Map<String, Any?>) =
-            onEvent.callAndForget(UIEvent.make("paywallPresentation", mapOf("requestId" to requestId, "params" to params)))
+          override fun onPaywallPresentationRequested(requestId: String, params: Map<String, Any?>) {
+            val callback = options.onPaywallPresentationRequested ?: return
+            val presentationParams =
+              try {
+                MapReader(params).toNitroPaywallPresentationParams()
+              } catch (error: IllegalStateException) {
+                Log.w(TAG, "Could not read a checkpoint paywall presentation.", error)
+                commonCompletePaywallPresentation(requestId, NitroPaywallPresentationResult.NAVIGATED_BACK.stringValue)
+                return
+              }
+            callback.callAndForget(requestId, presentationParams)
+          }
 
-          override fun onErrorDialogRequested(requestId: String, error: Map<String, Any?>) =
-            onEvent.callAndForget(UIEvent.make("errorDialogRequested", mapOf("requestId" to requestId, "error" to error)))
+          override fun onErrorDialogRequested(requestId: String, error: Map<String, Any?>) {
+            val callback = options.onErrorDialogRequested ?: return
+            val checkpointError =
+              try {
+                MapReader(error).toNitroCheckpointError()
+              } catch (decodingError: IllegalStateException) {
+                Log.w(TAG, "Could not read a checkpoint error.", decodingError)
+                commonResolveErrorDialog(requestId, null)
+                return
+              }
+            callback.callAndForget(requestId, checkpointError)
+          }
         }
       commonPresentCheckpoint(
-        identifier = identifier,
-        callId = callId,
-        customVariables = customVariables.toMap(dropNulls = true),
-        presentationMode = presentationMode,
-        useCustomPaywallPresenter = useCustomPresenter,
-        hasErrorDialogFactory = hasErrorDialogFactory,
+        identifier = options.identifier,
+        callId = options.callId,
+        customVariables = options.customVariables?.mapValues { (_, value) -> value.rawValue },
+        presentationMode = options.presentationMode.stringValue,
+        useCustomPaywallPresenter = options.onPaywallPresentationRequested != null,
+        hasErrorDialogFactory = options.onErrorDialogRequested != null,
         listener = listener,
       )
     }
 
-    override fun resolveErrorDialog(requestId: String, outcome: AnyJSON) =
-      commonResolveErrorDialog(requestId, outcome.toMap(dropNulls = true))
+    override fun resolveErrorDialog(requestId: String, outcome: NitroErrorDialogOutcome) =
+      commonResolveErrorDialog(requestId, outcome.toMap())
 
-    override fun completePaywallPresentation(requestId: String, presentationResult: String) =
-      commonCompletePaywallPresentation(requestId, presentationResult)
+    override fun completePaywallPresentation(requestId: String, presentationResult: NitroPaywallPresentationResult) =
+      commonCompletePaywallPresentation(requestId, presentationResult.stringValue)
 
     override fun detachPaywallPresenter(callId: String, activeRequestId: String?) =
       commonDetachCheckpoint(callId, activeRequestId)
 
     override fun detachErrorDialogFactory(callId: String) = commonCancelErrorDialogs(callId)
+
+    private const val TAG = "NitroUiRevenuecat"
   }
 }

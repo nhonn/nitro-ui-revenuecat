@@ -13,7 +13,6 @@ final class HybridCustomerCenterView: HybridCustomerCenterViewSpec {
   var gestureRecognizers: [any HybridGestureRecognizerSpec] = []
 
   private var shouldShowCloseButton = true
-  private var onEvent: (any Callback<(AnyJSON), Void>)?
   /// The controller's delegate is weak, so the view keeps its forwarder.
   private var forwarder: CustomerCenterEventForwarder?
 
@@ -22,18 +21,17 @@ final class HybridCustomerCenterView: HybridCustomerCenterViewSpec {
     view.makeController = { [weak self] in self?.makeController() }
   }
 
-  func setOptions(options: AnyJSON) throws {
-    shouldShowCloseButton = try options.dictionary()?["shouldShowCloseButton"] as? Bool ?? true
+  func setShouldShowCloseButton(shouldShowCloseButton: Bool) throws {
+    self.shouldShowCloseButton = shouldShowCloseButton
     (view.controller as? CustomerCenterUIViewController)?.shouldShowCloseButton = shouldShowCloseButton
   }
 
-  func setOnEvent(callback: (any Callback<(AnyJSON), Void>)?) throws {
-    onEvent = callback
+  func setListener(listener: NitroCustomerCenterListener?) throws {
+    forwarder = listener.map(CustomerCenterEventForwarder.init(listener:))
+    (view.controller as? CustomerCenterUIViewController)?.delegate = forwarder
   }
 
   private func makeController() -> UIViewController? {
-    let forwarder = CustomerCenterEventForwarder(emit: { [weak self] event in self?.onEvent?(event) })
-    self.forwarder = forwarder
     let controller = CustomerCenterUIViewController()
     controller.delegate = forwarder
     controller.shouldShowCloseButton = shouldShowCloseButton

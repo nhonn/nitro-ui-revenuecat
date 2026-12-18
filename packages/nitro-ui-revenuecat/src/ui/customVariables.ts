@@ -20,9 +20,9 @@ export type NativeCustomVariables = { [key: string]: string | number | boolean }
 /** Converts custom variables for the native SDKs, skipping non-finite numbers. */
 export function convertCustomVariablesToNativeMap(
   customVariables: CustomVariables | undefined,
-): NativeCustomVariables | null {
+): NativeCustomVariables | undefined {
   if (!customVariables) {
-    return null
+    return undefined
   }
   const result: NativeCustomVariables = {}
   for (const [key, variable] of Object.entries(customVariables)) {

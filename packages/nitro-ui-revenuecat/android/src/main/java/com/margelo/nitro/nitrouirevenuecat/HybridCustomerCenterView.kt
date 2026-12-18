@@ -2,8 +2,6 @@ package com.margelo.nitro.nitrouirevenuecat
 
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
-import com.margelo.nitro.core.AnyJSON
-import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitro.renderer.NativeView
@@ -18,22 +16,22 @@ private constructor(
   host: PaywallHostView,
   override val nativeState: ViewState,
 ) : HybridCustomerCenterViewSpec(), NativeView, ViewOperations by nativeState {
-  private var onEvent: Callback<(event: AnyJSON) -> Unit>? = null
+  private var listener: NitroCustomerCenterListener? = null
 
   init {
     nativeState.bind(this)
     val view = CustomerCenterView(host.context)
-    view.setCustomerCenterListener(CustomerCenterEventForwarder { event -> onEvent?.callAndForget(event) })
-    view.setDismissHandler { onEvent?.callAndForget(UIEvent.make("onDismiss")) }
+    view.setCustomerCenterListener(CustomerCenterEventForwarder { listener })
+    view.setDismissHandler { listener?.onDismiss?.callAndForget() }
     host.setContent(view)
   }
 
-  override fun setOptions(options: AnyJSON) {
+  override fun setShouldShowCloseButton(shouldShowCloseButton: Boolean) {
     // Android's embedded Customer Center has no close button option.
   }
 
-  override fun setOnEvent(callback: Callback<(event: AnyJSON) -> Unit>?) {
-    onEvent = callback
+  override fun setListener(listener: NitroCustomerCenterListener?) {
+    this.listener = listener
   }
 
   companion object : HybridCustomerCenterViewSpec.Companion {
