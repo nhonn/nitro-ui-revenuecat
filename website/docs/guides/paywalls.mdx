@@ -1,0 +1,141 @@
+---
+title: Paywalls
+description: Present or embed paywalls designed in the RevenueCat dashboard.
+---
+
+# Paywalls
+
+`RevenueCatUI` shows the paywalls you design in the RevenueCat dashboard, rendered by RevenueCat's native SDKs. Configure `Purchases` before using it.
+
+## Present a paywall
+
+```ts
+import { PAYWALL_RESULT, RevenueCatUI } from 'nitro-ui-revenuecat'
+
+const result = await RevenueCatUI.presentPaywall()
+```
+
+The promise resolves once the paywall closes, with a `PAYWALL_RESULT`:
+
+| Result          | Meaning                                                              |
+| --------------- | -------------------------------------------------------------------- |
+| `PURCHASED`     | The user bought a package.                                           |
+| `RESTORED`      | The user restored purchases.                                         |
+| `CANCELLED`     | The user closed the paywall without buying.                          |
+| `ERROR`         | The paywall could not be shown or the purchase failed.               |
+| `NOT_PRESENTED` | `presentPaywallIfNeeded` only: the user already has the entitlement. |
+
+To show the paywall only to users without an entitlement:
+
+```ts
+await RevenueCatUI.presentPaywallIfNeeded({ requiredEntitlementIdentifier: 'pro' })
+```
+
+### Options
+
+| Option               | Description                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `offering`           | The offering to show. Defaults to the current offering.                              |
+| `displayCloseButton` | Whether the paywall shows a close button. Defaults to `true`.                        |
+| `fontFamily`         | A font for the paywall's text. See [Fonts](#fonts).                                  |
+| `customVariables`    | Values for the paywall's [custom variables](#custom-variables).                      |
+| `callbacks`          | [Purchase and restore callbacks](#callbacks), the same as the `Paywall` component's. |
+
+## Embed a paywall
+
+`RevenueCatUI.Paywall` renders a paywall inside your own screen, for example as a step of onboarding:
+
+```tsx
+import { RevenueCatUI } from 'nitro-ui-revenuecat'
+
+function PaywallScreen({ close }: { close: () => void }) {
+  return (
+    <RevenueCatUI.Paywall
+      options={{ displayCloseButton: true }}
+      onPurchaseCompleted={({ customerInfo }) => close()}
+      onRestoreCompleted={({ customerInfo }) => close()}
+      onDismiss={close}
+    />
+  )
+}
+```
+
+The component takes NitroUI's `layout` and `style` props instead of React Native's `style`, and fills its container unless `layout` says otherwise. Its `displayCloseButton` defaults to `false`, since your screen usually owns navigation. `onDismiss` runs when the paywall asks to close.
+
+`options.customVariables` and `purchaseLogic` are read when the paywall is first shown; changing them later has no effect.
+
+### Footer paywalls
+
+For an **original template** paywall, `RevenueCatUI.OriginalTemplatePaywallFooterContainerView` puts your own content in a scroll view above the paywall's footer. The footer sizes itself and expands over your content when the user opens all plans:
+
+```tsx
+<RevenueCatUI.OriginalTemplatePaywallFooterContainerView onPurchaseCompleted={close}>
+  <Text>Everything in Pro</Text>
+  <FeatureList />
+</RevenueCatUI.OriginalTemplatePaywallFooterContainerView>
+```
+
+`RevenueCatUI.PaywallFooterContainerView` is the deprecated name of the same component.
+
+## Callbacks
+
+Both `presentPaywall`'s `callbacks` and the components accept:
+
+| Callback                     | Called with                               |
+| ---------------------------- | ----------------------------------------- |
+| `onPurchaseStarted`          | `{ packageBeingPurchased }`               |
+| `onPurchaseCompleted`        | `{ customerInfo, storeTransaction }`      |
+| `onPurchaseError`            | `{ error }`, a `PurchasesError`           |
+| `onPurchaseCancelled`        | nothing                                   |
+| `onRestoreStarted`           | nothing                                   |
+| `onRestoreCompleted`         | `{ customerInfo }`                        |
+| `onRestoreError`             | `{ error }`                               |
+| `onPurchasePackageInitiated` | `{ packageBeingPurchased, resume }`       |
+| `onWebCheckoutOpened`        | nothing                                   |
+| `onUrlOpened`                | the URL                                   |
+| `onInteraction`              | a `PaywallInteractionEvent`, for each tap |
+
+The footer component accepts all but the last four.
+
+### Gate a purchase
+
+`onPurchasePackageInitiated` runs before the purchase starts. Call `resume(true)` to continue or `resume(false)` to stop, for example to sign the user in first:
+
+```tsx
+<RevenueCatUI.Paywall
+  onPurchasePackageInitiated={async ({ resume }) => {
+    resume(await ensureSignedIn())
+  }}
+/>
+```
+
+Without this callback, purchases continue.
+
+## Custom variables
+
+Paywall text can refer to [custom variables](https://www.revenuecat.com/docs/tools/paywalls/creating-paywalls/variables) such as `{{ custom.name }}`. Pass their values with `CustomVariableValue`:
+
+```ts
+import { CustomVariableValue, RevenueCatUI } from 'nitro-ui-revenuecat'
+
+await RevenueCatUI.presentPaywall({
+  customVariables: {
+    name: CustomVariableValue.string('Ada'),
+    streak: CustomVariableValue.number(12),
+    returning: CustomVariableValue.boolean(true),
+  },
+})
+```
+
+Numbers that are not finite are skipped with a warning.
+
+## Fonts
+
+`fontFamily` sets the font of the paywall's text:
+
+- **iOS**: the name of a font the app registered.
+- **Android**: files in `assets/fonts`: `name.ttf` or `name.otf`, with `name_bold`, `name_italic` and `name_bold_italic` faces.
+
+## Your own purchase code
+
+With `purchasesAreCompletedBy: MY_APP`, pass `purchaseLogic` to `RevenueCatUI.Paywall` so its buttons call your code. See [Purchases completed by your app](./my-app-purchases.md).

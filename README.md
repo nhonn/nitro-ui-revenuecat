@@ -9,11 +9,12 @@
 bun add nitro-ui-revenuecat
 ```
 
-Requires `nitro-ui-core` and `nitro-ui-renderer` 0.6.1 or later. Setup and API: [package README](packages/nitro-ui-revenuecat/README.md).
+Requires `nitro-ui-core` and `nitro-ui-renderer` 0.6.1 or later. Setup and API: [documentation site](https://nitro-ui-revenuecat.otterspark.xyz) or the [package README](packages/nitro-ui-revenuecat/README.md).
 
 | Path                                                           | Contents                                                                                                                                                                                                                                               |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [`packages/nitro-ui-revenuecat`](packages/nitro-ui-revenuecat) | The published package: the `Purchases` and `RevenueCatUI` facades, internal Nitro specs and views, Swift and Kotlin implementations, Swift package and Gradle dependencies. See its [README](packages/nitro-ui-revenuecat/README.md).                  |
+| [`website`](website)                                           | The [documentation site](https://nitro-ui-revenuecat.otterspark.xyz), built with Docusaurus: `cd website && bun install && bun run start`.                                                                                                             |
 | [`example`](example)                                           | A NitroUI app that calls the API (set `REVENUECAT_API_KEY` in `example/src/revenueCatApiKey.ts`), and the native harness tests.                                                                                                                        |
 | [`.agents/skills`](.agents/skills)                             | Nitro and NitroUI agent skills from [margelo/react-native-skills](https://github.com/margelo/react-native-skills/tree/main/skills) and [margelo/nitro-ui](https://github.com/margelo/nitro-ui/tree/main/.agents/skills), pinned in `skills-lock.json`. |
 
