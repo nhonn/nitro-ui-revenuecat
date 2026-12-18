@@ -23,12 +23,16 @@ declare module 'nitro-ui-renderer' {
   }
 }
 
-export const NativePaywallView = registerView('RevenueCatPaywallView', () => new PaywallView(), {
-  ...viewPropsSetters,
-  options: (view, options) => view.setOptions(options),
-})
+export const NativePaywallView = /* @__PURE__ */ registerView(
+  'RevenueCatPaywallView',
+  () => new PaywallView(),
+  {
+    ...viewPropsSetters,
+    options: (view, options) => view.setOptions(options),
+  },
+)
 
-export const NativeCustomerCenterView = registerView(
+export const NativeCustomerCenterView = /* @__PURE__ */ registerView(
   'RevenueCatCustomerCenterView',
   () => new CustomerCenterView(),
   {

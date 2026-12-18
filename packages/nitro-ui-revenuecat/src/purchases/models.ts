@@ -48,36 +48,45 @@ import { toPurchasesError } from './purchasesError'
 
 // Each converter below only compiles while its Nitro model matches the RevenueCat type it produces.
 
-export const toCustomerInfo = nitroModelConverter<NitroCustomerInfo, CustomerInfo>()
-export const toLogInResult = nitroModelConverter<NitroLogInResult, LogInResult>()
-export const toStoreTransaction = nitroModelConverter<
+export const toCustomerInfo = /* @__PURE__ */ nitroModelConverter<NitroCustomerInfo, CustomerInfo>()
+export const toLogInResult = /* @__PURE__ */ nitroModelConverter<NitroLogInResult, LogInResult>()
+export const toStoreTransaction = /* @__PURE__ */ nitroModelConverter<
   NitroStoreTransaction,
   PurchasesStoreTransaction
 >()
-export const toMakePurchaseResult = nitroModelConverter<
+export const toMakePurchaseResult = /* @__PURE__ */ nitroModelConverter<
   NitroMakePurchaseResult,
   MakePurchaseResult
 >()
-export const toOfferings = nitroModelConverter<NitroOfferings, PurchasesOfferings>()
-export const toOffering = nitroModelConverter<NitroOffering, PurchasesOffering>()
-export const toPackage = nitroModelConverter<NitroPackage, PurchasesPackage>()
-export const toStoreProduct = nitroModelConverter<NitroStoreProduct, PurchasesStoreProduct>()
-export const toWinBackOffer = nitroModelConverter<
+export const toOfferings = /* @__PURE__ */ nitroModelConverter<NitroOfferings, PurchasesOfferings>()
+export const toOffering = /* @__PURE__ */ nitroModelConverter<NitroOffering, PurchasesOffering>()
+export const toPackage = /* @__PURE__ */ nitroModelConverter<NitroPackage, PurchasesPackage>()
+export const toStoreProduct = /* @__PURE__ */ nitroModelConverter<
+  NitroStoreProduct,
+  PurchasesStoreProduct
+>()
+export const toWinBackOffer = /* @__PURE__ */ nitroModelConverter<
   NitroStoreProductDiscount,
   PurchasesWinBackOffer
 >()
-export const toPromotionalOffer = nitroModelConverter<
+export const toPromotionalOffer = /* @__PURE__ */ nitroModelConverter<
   NitroPromotionalOffer,
   PurchasesPromotionalOffer
 >()
-export const toIntroEligibility = nitroModelConverter<NitroIntroEligibility, IntroEligibility>()
-export const toStorefront = nitroModelConverter<NitroStorefront, Storefront>()
-export const toVirtualCurrencies = nitroModelConverter<
+export const toIntroEligibility = /* @__PURE__ */ nitroModelConverter<
+  NitroIntroEligibility,
+  IntroEligibility
+>()
+export const toStorefront = /* @__PURE__ */ nitroModelConverter<NitroStorefront, Storefront>()
+export const toVirtualCurrencies = /* @__PURE__ */ nitroModelConverter<
   NitroVirtualCurrencies,
   PurchasesVirtualCurrencies
 >()
-export const toCustomerAttribute = nitroModelConverter<NitroCustomerAttribute, CustomerAttribute>()
-export const toRewardVerificationToken = nitroModelConverter<
+export const toCustomerAttribute = /* @__PURE__ */ nitroModelConverter<
+  NitroCustomerAttribute,
+  CustomerAttribute
+>()
+export const toRewardVerificationToken = /* @__PURE__ */ nitroModelConverter<
   NitroRewardVerificationToken,
   RewardVerificationToken
 >()

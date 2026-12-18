@@ -45,13 +45,16 @@ class ListenerSet<T extends (...args: never[]) => void> {
   }
 }
 
-export const customerInfoUpdateListeners = new ListenerSet<CustomerInfoUpdateListener>()
+export const customerInfoUpdateListeners =
+  /* @__PURE__ */ new ListenerSet<CustomerInfoUpdateListener>()
 export const shouldPurchasePromoProductListeners =
-  new ListenerSet<ShouldPurchasePromoProductListener>()
-export const trackedEventListeners = new ListenerSet<TrackedEventListener>()
-export const debugEventListeners = new ListenerSet<DebugEventListener>()
-export const authenticationErrorListeners = new ListenerSet<AuthenticationErrorListener>()
-export const accessTokenUpdatedListeners = new ListenerSet<AccessTokenUpdatedListener>()
+  /* @__PURE__ */ new ListenerSet<ShouldPurchasePromoProductListener>()
+export const trackedEventListeners = /* @__PURE__ */ new ListenerSet<TrackedEventListener>()
+export const debugEventListeners = /* @__PURE__ */ new ListenerSet<DebugEventListener>()
+export const authenticationErrorListeners =
+  /* @__PURE__ */ new ListenerSet<AuthenticationErrorListener>()
+export const accessTokenUpdatedListeners =
+  /* @__PURE__ */ new ListenerSet<AccessTokenUpdatedListener>()
 
 let logHandler: LogHandler | undefined
 

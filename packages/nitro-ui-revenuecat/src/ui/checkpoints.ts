@@ -101,7 +101,10 @@ export interface CheckpointParams {
   paywallPresenter?: PaywallPresenter | null
 }
 
-const toCheckpointResult = nitroModelConverter<NitroCheckpointResult, CheckpointResult>()
+const toCheckpointResult = /* @__PURE__ */ nitroModelConverter<
+  NitroCheckpointResult,
+  CheckpointResult
+>()
 
 function toPaywallPresentationParams(
   params: NitroPaywallPresentationParams,
