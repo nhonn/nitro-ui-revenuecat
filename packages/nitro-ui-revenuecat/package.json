@@ -1,6 +1,6 @@
 {
   "name": "nitro-ui-revenuecat",
-  "version": "0.1.1-beta.1",
+  "version": "0.2.0",
   "description": "RevenueCat SDK for NitroUI: in-app purchases, subscriptions, paywalls and Customer Center on iOS and Android, with the react-native-purchases API. Built on purchases-hybrid-common and Nitro Modules.",
   "type": "module",
   "module": "./src/index.ts",

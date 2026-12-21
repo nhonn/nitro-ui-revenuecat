@@ -70,8 +70,8 @@ function Hero() {
   return (
     <header className={styles.hero}>
       <div className={styles.heroMeta}>
-        <span className={styles.badgeNew}>v0.1.0</span>
-        <span>Nitro 1.0 · purchases-hybrid-common 21.12</span>
+        <span className={styles.badgeNew}>v0.2.0</span>
+        <span>Nitro 1.0 · purchases-hybrid-common 22.0</span>
       </div>
       <h1 className={styles.heroTitle}>
         RevenueCat
@@ -387,8 +387,8 @@ function CodeShowcase() {
 }
 
 const stats = [
-  { value: '21.12', label: 'purchases-hybrid-common' },
-  { value: '5.112', label: 'purchases-ios' },
+  { value: '22.0', label: 'purchases-hybrid-common' },
+  { value: '5.113', label: 'purchases-ios' },
   { value: '11.10', label: 'purchases-android' },
   { value: 'iOS 16+', label: 'NitroUI 0.7.0+' },
 ]
