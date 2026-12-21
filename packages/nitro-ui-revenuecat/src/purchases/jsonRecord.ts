@@ -8,19 +8,19 @@ function toJSON(value: unknown): AnyJSON {
     return value.map(toJSON)
   }
   if (typeof value === 'object') {
-    return toJSONRecord(value as Record<string, unknown>)
+    return toJSONRecord(value)
   }
-  if (typeof value === 'number' && !Number.isFinite(value)) {
-    return null
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : null
   }
-  return value as string | number | boolean
+  return typeof value === 'string' || typeof value === 'boolean' ? value : null
 }
 
 /**
  * Converts a dictionary without a fixed shape, such as attribution data, to JSON values. `undefined` values and
  * functions are left out, as `JSON.stringify` does.
  */
-export function toJSONRecord(record: Record<string, unknown>): Record<string, AnyJSON> {
+export function toJSONRecord(record: object): Record<string, AnyJSON> {
   const result: Record<string, AnyJSON> = {}
   for (const [key, value] of Object.entries(record)) {
     if (value !== undefined && typeof value !== 'function') {

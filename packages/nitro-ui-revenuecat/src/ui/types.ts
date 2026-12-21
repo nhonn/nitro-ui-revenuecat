@@ -80,7 +80,7 @@ export interface PaywallViewOptions {
 /** Options for `RevenueCatUI.Paywall`. */
 export interface FullScreenPaywallViewOptions extends PaywallViewOptions {
   /** Whether the paywall shows a close button. Defaults to `false`. */
-  displayCloseButton?: boolean | false
+  displayCloseButton?: boolean
 }
 
 /** Options for `RevenueCatUI.OriginalTemplatePaywallFooterContainerView`. */
@@ -94,7 +94,7 @@ export type CustomerCenterManagementOption =
   | 'refund_request'
   | 'change_plans'
   | 'unknown'
-  | string
+  | (string & {})
 
 /** The option the user picked in the Customer Center. `url` is set for `custom_url`. */
 export type CustomerCenterManagementOptionEvent =

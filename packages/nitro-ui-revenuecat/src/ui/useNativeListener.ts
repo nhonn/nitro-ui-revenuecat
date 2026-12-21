@@ -16,7 +16,7 @@ export function useNativeListener<View extends ListenerTarget<Listener>, Listene
   const createListenerRef = useRef(createListener)
   useLayoutEffect(() => {
     const view = ref.current
-    if (view === null) return
+    if (view === null) return undefined
     view.setListener(createListenerRef.current())
     return () => view.setListener(undefined)
   }, [])

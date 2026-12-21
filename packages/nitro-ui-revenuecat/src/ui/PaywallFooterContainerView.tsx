@@ -1,5 +1,5 @@
 import { ScrollView, ScrollViewContent, View, type SharedViewProps } from 'nitro-ui-renderer'
-import { useEffectEvent, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { NitroPaywallListener } from '../specs/models/NitroPaywallListener'
 import type { PaywallView } from '../specs/PaywallView.nitro'
 import { toNitroPresentedOfferingContext } from '../purchases/models'
@@ -8,6 +8,7 @@ import { createPaywallListener } from './nativeListeners'
 import { NativePaywallView } from './nativeViews'
 import type { FooterPaywallViewOptions, PaywallCallbacks } from './types'
 import { stripPaywallCallbacks } from './stripPaywallCallbacks'
+import { useLatest } from './useLatest'
 import { useNativeListener } from './useNativeListener'
 
 /** The overlap between the scrolling content and the footer, matching the footer's corner radius. */
@@ -38,7 +39,7 @@ export function OriginalTemplatePaywallFooterContainerView({
   layout,
   ...props
 }: FooterPaywallViewProps) {
-  const latest = useEffectEvent(() => ({ callbacks: props as PaywallCallbacks, onDismiss }))
+  const latest = useLatest({ callbacks: props, onDismiss })
   const ref = useNativeListener<PaywallView, NitroPaywallListener>(() => ({
     ...createPaywallListener(() => latest().callbacks),
     onDismiss: () => latest().onDismiss?.(),

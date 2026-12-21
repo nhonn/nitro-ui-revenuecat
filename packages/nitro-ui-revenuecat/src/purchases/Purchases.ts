@@ -97,6 +97,7 @@ import {
 import { nativeCall } from './purchasesError'
 import { toJSONRecord } from './jsonRecord'
 import { toNitroAdImpressionData } from './adData'
+import { promised } from './promised'
 import { throwIfNotConfigured, throwUnlessPlatform } from './platformGuards'
 import { PurchasesAdTracker } from './PurchasesAdTracker'
 import {
@@ -286,52 +287,66 @@ export class Purchases {
   }
 
   /** Whether {@link Purchases.configure} has run. */
-  static async isConfigured(): Promise<boolean> {
-    return NativePurchases.isConfigured()
+  static isConfigured(): Promise<boolean> {
+    return promised(() => NativePurchases.isConfigured())
   }
 
   /** @deprecated Configure the behavior through the RevenueCat dashboard instead. */
-  static async setAllowSharingStoreAccount(allowSharing: boolean): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.setAllowSharingStoreAccount(allowSharing)
+  static setAllowSharingStoreAccount(allowSharing: boolean): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.setAllowSharingStoreAccount(allowSharing)
+    })
   }
 
   /** iOS only. Simulates Ask to Buy in the sandbox. Has no effect on Android. */
-  static async setSimulatesAskToBuyInSandbox(simulatesAskToBuyInSandbox: boolean): Promise<void> {
-    if (Platform.OS === 'ios') {
-      NativePurchases.setSimulatesAskToBuyInSandbox(simulatesAskToBuyInSandbox)
-    }
+  static setSimulatesAskToBuyInSandbox(simulatesAskToBuyInSandbox: boolean): Promise<void> {
+    return promised(() => {
+      if (Platform.OS === 'ios') {
+        NativePurchases.setSimulatesAskToBuyInSandbox(simulatesAskToBuyInSandbox)
+      }
+    })
   }
 
   /** Changes who completes purchases after configuration. */
-  static async setPurchasesAreCompletedBy(
+  static setPurchasesAreCompletedBy(
     purchasesAreCompletedBy: PURCHASES_ARE_COMPLETED_BY_TYPE,
   ): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.setPurchasesAreCompletedBy(`${purchasesAreCompletedBy}`)
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.setPurchasesAreCompletedBy(purchasesAreCompletedBy)
+    })
   }
 
   /** Routes the SDK's network requests through a proxy. Call it before {@link Purchases.configure}. */
-  static async setProxyURL(url: string): Promise<void> {
-    NativePurchases.setProxyURLString(url)
+  static setProxyURL(url: string): Promise<void> {
+    return promised(() => {
+      NativePurchases.setProxyURLString(url)
+    })
   }
 
   /** Overrides the locale paywalls and Customer Center display. `null` restores the device locale. */
-  static async overridePreferredLocale(locale: string | null): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.overridePreferredLocale(locale ?? undefined)
+  static overridePreferredLocale(locale: string | null): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.overridePreferredLocale(locale ?? undefined)
+    })
   }
 
   // MARK: Logging and listeners
 
   /** @deprecated Use {@link Purchases.setLogLevel} instead. */
-  static async setDebugLogsEnabled(enabled: boolean): Promise<void> {
-    NativePurchases.setLogLevel(enabled ? 'DEBUG' : 'INFO')
+  static setDebugLogsEnabled(enabled: boolean): Promise<void> {
+    return promised(() => {
+      NativePurchases.setLogLevel(enabled ? 'DEBUG' : 'INFO')
+    })
   }
 
   /** Sets the minimum level of the SDK's logs. */
-  static async setLogLevel(level: LOG_LEVEL): Promise<void> {
-    NativePurchases.setLogLevel(`${level}`)
+  static setLogLevel(level: LOG_LEVEL): Promise<void> {
+    return promised(() => {
+      NativePurchases.setLogLevel(level)
+    })
   }
 
   /** Receives the SDK's logs instead of the console. */
@@ -365,13 +380,15 @@ export class Purchases {
   }
 
   /** Calls `listener` for each event the SDK tracks, such as paywall impressions. */
-  static async addTrackedEventListener(listener: TrackedEventListener): Promise<void> {
-    throwIfNotConfigured()
-    const isFirstListener = trackedEventListeners.isEmpty
-    trackedEventListeners.add(listener, 'addTrackedEventListener')
-    if (isFirstListener) {
-      installTrackedEventListener()
-    }
+  static addTrackedEventListener(listener: TrackedEventListener): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      const isFirstListener = trackedEventListeners.isEmpty
+      trackedEventListeners.add(listener, 'addTrackedEventListener')
+      if (isFirstListener) {
+        installTrackedEventListener()
+      }
+    })
   }
 
   /** Removes a listener added with {@link Purchases.addTrackedEventListener}. */
@@ -380,16 +397,18 @@ export class Purchases {
   }
 
   /** Android only. Calls `listener` for the SDK's internal debug events. Has no effect on iOS. */
-  static async addDebugEventListener(listener: DebugEventListener): Promise<void> {
-    throwIfNotConfigured()
-    if (Platform.OS !== 'android') {
-      return
-    }
-    const isFirstListener = debugEventListeners.isEmpty
-    debugEventListeners.add(listener, 'addDebugEventListener')
-    if (isFirstListener) {
-      installDebugEventListener()
-    }
+  static addDebugEventListener(listener: DebugEventListener): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      if (Platform.OS !== 'android') {
+        return
+      }
+      const isFirstListener = debugEventListeners.isEmpty
+      debugEventListeners.add(listener, 'addDebugEventListener')
+      if (isFirstListener) {
+        installDebugEventListener()
+      }
+    })
   }
 
   /** Removes a listener added with {@link Purchases.addDebugEventListener}. */
@@ -420,15 +439,19 @@ export class Purchases {
   // MARK: Customer and identity
 
   /** The current app user ID. */
-  static async getAppUserID(): Promise<string> {
-    throwIfNotConfigured()
-    return NativePurchases.getAppUserID()
+  static getAppUserID(): Promise<string> {
+    return promised(() => {
+      throwIfNotConfigured()
+      return NativePurchases.getAppUserID()
+    })
   }
 
   /** Whether the current user is anonymous. */
-  static async isAnonymous(): Promise<boolean> {
-    throwIfNotConfigured()
-    return NativePurchases.isAnonymous()
+  static isAnonymous(): Promise<boolean> {
+    return promised(() => {
+      throwIfNotConfigured()
+      return NativePurchases.isAnonymous()
+    })
   }
 
   /** The current user's `CustomerInfo`, from the cache when it is fresh. */
@@ -475,15 +498,19 @@ export class Purchases {
   }
 
   /** Experimental, with `iamEnabled`. The current access token, or `null`. */
-  static async getCurrentAccessToken(): Promise<string | null> {
-    throwIfNotConfigured()
-    return NativePurchases.getCurrentAccessToken() ?? null
+  static getCurrentAccessToken(): Promise<string | null> {
+    return promised(() => {
+      throwIfNotConfigured()
+      return NativePurchases.getCurrentAccessToken() ?? null
+    })
   }
 
   /** Discards the cached `CustomerInfo`, so the next request fetches it. */
-  static async invalidateCustomerInfoCache(): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.invalidateCustomerInfoCache()
+  static invalidateCustomerInfoCache(): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.invalidateCustomerInfoCache()
+    })
   }
 
   /** The store's country, or `null` when it is unknown. */
@@ -544,7 +571,7 @@ export class Purchases {
     throwIfNotConfigured()
     return nativeCall(
       (onSuccess, onError) =>
-        NativePurchases.getProducts(productIdentifiers, `${type}`, onSuccess, onError),
+        NativePurchases.getProducts(productIdentifiers, type, onSuccess, onError),
       (products: NitroStoreProduct[]) => products.map(toStoreProduct),
     )
   }
@@ -622,7 +649,7 @@ export class Purchases {
     upgradeInfo?: UpgradeInfo | null,
     type: PURCHASE_TYPE = PURCHASE_TYPE.SUBS,
   ): Promise<MakePurchaseResult> {
-    return purchase({ productIdentifier, type: `${type}`, ...productChangeOptions(upgradeInfo) })
+    return purchase({ productIdentifier, type, ...productChangeOptions(upgradeInfo) })
   }
 
   /** Purchases a store product. On Android, `productChangeInfo` upgrades or downgrades a subscription. */
@@ -746,16 +773,18 @@ export class Purchases {
   }
 
   /** Android only. Syncs an Amazon purchase made outside RevenueCat. */
-  static async syncAmazonPurchase(options: SyncAmazonPurchaseOptions): Promise<void> {
-    throwUnlessPlatform('android')
-    throwIfNotConfigured()
-    NativePurchases.syncAmazonPurchase({
-      productID: options.productID,
-      receiptID: options.receiptID,
-      amazonUserID: options.amazonUserID,
-      isoCurrencyCode: options.isoCurrencyCode ?? undefined,
-      price: options.price ?? undefined,
-      purchaseTime: options.purchaseTime,
+  static syncAmazonPurchase(options: SyncAmazonPurchaseOptions): Promise<void> {
+    return promised(() => {
+      throwUnlessPlatform('android')
+      throwIfNotConfigured()
+      NativePurchases.syncAmazonPurchase({
+        productID: options.productID,
+        receiptID: options.receiptID,
+        amazonUserID: options.amazonUserID,
+        isoCurrencyCode: options.isoCurrencyCode ?? undefined,
+        price: options.price ?? undefined,
+        purchaseTime: options.purchaseTime,
+      })
     })
   }
 
@@ -795,19 +824,23 @@ export class Purchases {
   }
 
   /** iOS only. Collects the AdServices attribution token. Has no effect on Android. */
-  static async enableAdServicesAttributionTokenCollection(): Promise<void> {
-    if (Platform.OS === 'ios') {
-      throwIfNotConfigured()
-      NativePurchases.enableAdServicesAttributionTokenCollection()
-    }
+  static enableAdServicesAttributionTokenCollection(): Promise<void> {
+    return promised(() => {
+      if (Platform.OS === 'ios') {
+        throwIfNotConfigured()
+        NativePurchases.enableAdServicesAttributionTokenCollection()
+      }
+    })
   }
 
   /** iOS only. Presents the App Store's offer code redemption sheet. Has no effect on Android. */
-  static async presentCodeRedemptionSheet(): Promise<void> {
-    if (Platform.OS === 'ios') {
-      throwIfNotConfigured()
-      NativePurchases.presentCodeRedemptionSheet()
-    }
+  static presentCodeRedemptionSheet(): Promise<void> {
+    return promised(() => {
+      if (Platform.OS === 'ios') {
+        throwIfNotConfigured()
+        NativePurchases.presentCodeRedemptionSheet()
+      }
+    })
   }
 
   /** iOS 15 or later only. Starts a refund request for the active entitlement. */
@@ -861,12 +894,12 @@ export class Purchases {
   }
 
   /** A web purchase redemption for `urlString`, or `null` when it is not a redemption link. */
-  static async parseAsWebPurchaseRedemption(
-    urlString: string,
-  ): Promise<WebPurchaseRedemption | null> {
-    return NativePurchases.isWebPurchaseRedemptionURL(urlString)
-      ? { redemptionLink: urlString }
-      : null
+  static parseAsWebPurchaseRedemption(urlString: string): Promise<WebPurchaseRedemption | null> {
+    return promised(() => {
+      return NativePurchases.isWebPurchaseRedemptionURL(urlString)
+        ? { redemptionLink: urlString }
+        : null
+    })
   }
 
   /** Redeems a web purchase for the current user. */
@@ -893,16 +926,20 @@ export class Purchases {
   }
 
   /** The cached virtual currency balances, or `null` when none are cached. */
-  static async getCachedVirtualCurrencies(): Promise<PurchasesVirtualCurrencies | null> {
-    throwIfNotConfigured()
-    const virtualCurrencies = NativePurchases.getCachedVirtualCurrencies()
-    return virtualCurrencies === undefined ? null : toVirtualCurrencies(virtualCurrencies)
+  static getCachedVirtualCurrencies(): Promise<PurchasesVirtualCurrencies | null> {
+    return promised(() => {
+      throwIfNotConfigured()
+      const virtualCurrencies = NativePurchases.getCachedVirtualCurrencies()
+      return virtualCurrencies === undefined ? null : toVirtualCurrencies(virtualCurrencies)
+    })
   }
 
   /** Discards the cached virtual currency balances. */
-  static async invalidateVirtualCurrenciesCache(): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.invalidateVirtualCurrenciesCache()
+  static invalidateVirtualCurrenciesCache(): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.invalidateVirtualCurrenciesCache()
+    })
   }
 
   /** Spends virtual currency balances and resolves with the updated balances. */
@@ -925,143 +962,201 @@ export class Purchases {
   // MARK: Customer attributes
 
   /** Sets custom attributes. A `null` value deletes its attribute. */
-  static async setAttributes(attributes: { [key: string]: string | null }): Promise<void> {
-    throwIfNotConfigured()
-    const values: Record<string, string | undefined> = {}
-    for (const [key, value] of Object.entries(attributes)) {
-      values[key] = value ?? undefined
-    }
-    NativePurchases.setAttributes(values)
+  static setAttributes(attributes: { [key: string]: string | null }): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      const values: Record<string, string | undefined> = {}
+      for (const [key, value] of Object.entries(attributes)) {
+        values[key] = value ?? undefined
+      }
+      NativePurchases.setAttributes(values)
+    })
   }
 
   /** The current user's attributes. */
-  static async getAttributesForCurrentUser(): Promise<CustomerAttribute[]> {
-    throwIfNotConfigured()
-    return NativePurchases.getAttributesForCurrentUser().map(toCustomerAttribute)
+  static getAttributesForCurrentUser(): Promise<CustomerAttribute[]> {
+    return promised(() => {
+      throwIfNotConfigured()
+      return NativePurchases.getAttributesForCurrentUser().map(toCustomerAttribute)
+    })
   }
 
-  static async setEmail(email: string | null): Promise<void> {
-    setReservedAttribute('email', email)
+  static setEmail(email: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('email', email)
+    })
   }
 
-  static async setPhoneNumber(phoneNumber: string | null): Promise<void> {
-    setReservedAttribute('phoneNumber', phoneNumber)
+  static setPhoneNumber(phoneNumber: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('phoneNumber', phoneNumber)
+    })
   }
 
-  static async setDisplayName(displayName: string | null): Promise<void> {
-    setReservedAttribute('displayName', displayName)
+  static setDisplayName(displayName: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('displayName', displayName)
+    })
   }
 
-  static async setPushToken(pushToken: string | null): Promise<void> {
-    setReservedAttribute('pushToken', pushToken)
+  static setPushToken(pushToken: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('pushToken', pushToken)
+    })
   }
 
   /** Collects the device identifiers integrations use, such as the IDFV or Android ID. */
-  static async collectDeviceIdentifiers(): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.collectDeviceIdentifiers()
+  static collectDeviceIdentifiers(): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.collectDeviceIdentifiers()
+    })
   }
 
-  static async setAdjustID(adjustID: string | null): Promise<void> {
-    setReservedAttribute('adjustID', adjustID)
+  static setAdjustID(adjustID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('adjustID', adjustID)
+    })
   }
 
-  static async setAppsflyerID(appsflyerID: string | null): Promise<void> {
-    setReservedAttribute('appsflyerID', appsflyerID)
+  static setAppsflyerID(appsflyerID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('appsflyerID', appsflyerID)
+    })
   }
 
-  static async setFBAnonymousID(fbAnonymousID: string | null): Promise<void> {
-    setReservedAttribute('fbAnonymousID', fbAnonymousID)
+  static setFBAnonymousID(fbAnonymousID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('fbAnonymousID', fbAnonymousID)
+    })
   }
 
-  static async setMparticleID(mparticleID: string | null): Promise<void> {
-    setReservedAttribute('mparticleID', mparticleID)
+  static setMparticleID(mparticleID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('mparticleID', mparticleID)
+    })
   }
 
-  static async setCleverTapID(cleverTapID: string | null): Promise<void> {
-    setReservedAttribute('cleverTapID', cleverTapID)
+  static setCleverTapID(cleverTapID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('cleverTapID', cleverTapID)
+    })
   }
 
-  static async setMixpanelDistinctID(mixpanelDistinctID: string | null): Promise<void> {
-    setReservedAttribute('mixpanelDistinctID', mixpanelDistinctID)
+  static setMixpanelDistinctID(mixpanelDistinctID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('mixpanelDistinctID', mixpanelDistinctID)
+    })
   }
 
-  static async setFirebaseAppInstanceID(firebaseAppInstanceID: string | null): Promise<void> {
-    setReservedAttribute('firebaseAppInstanceID', firebaseAppInstanceID)
+  static setFirebaseAppInstanceID(firebaseAppInstanceID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('firebaseAppInstanceID', firebaseAppInstanceID)
+    })
   }
 
-  static async setTenjinAnalyticsInstallationID(
+  static setTenjinAnalyticsInstallationID(
     tenjinAnalyticsInstallationID: string | null,
   ): Promise<void> {
-    setReservedAttribute('tenjinAnalyticsInstallationID', tenjinAnalyticsInstallationID)
+    return promised(() => {
+      setReservedAttribute('tenjinAnalyticsInstallationID', tenjinAnalyticsInstallationID)
+    })
   }
 
-  static async setKochavaDeviceID(kochavaDeviceID: string | null): Promise<void> {
-    setReservedAttribute('kochavaDeviceID', kochavaDeviceID)
+  static setKochavaDeviceID(kochavaDeviceID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('kochavaDeviceID', kochavaDeviceID)
+    })
   }
 
-  static async setSingularDeviceID(singularDeviceID: string | null): Promise<void> {
-    setReservedAttribute('singularDeviceID', singularDeviceID)
+  static setSingularDeviceID(singularDeviceID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('singularDeviceID', singularDeviceID)
+    })
   }
 
-  static async setOnesignalID(onesignalID: string | null): Promise<void> {
-    setReservedAttribute('onesignalID', onesignalID)
+  static setOnesignalID(onesignalID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('onesignalID', onesignalID)
+    })
   }
 
-  static async setOnesignalUserID(onesignalUserID: string | null): Promise<void> {
-    setReservedAttribute('onesignalUserID', onesignalUserID)
+  static setOnesignalUserID(onesignalUserID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('onesignalUserID', onesignalUserID)
+    })
   }
 
-  static async setAirshipChannelID(airshipChannelID: string | null): Promise<void> {
-    setReservedAttribute('airshipChannelID', airshipChannelID)
+  static setAirshipChannelID(airshipChannelID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('airshipChannelID', airshipChannelID)
+    })
   }
 
-  static async setPostHogUserID(postHogUserID: string | null): Promise<void> {
-    setReservedAttribute('postHogUserID', postHogUserID)
+  static setPostHogUserID(postHogUserID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('postHogUserID', postHogUserID)
+    })
   }
 
-  static async setAirbridgeDeviceID(airbridgeDeviceID: string | null): Promise<void> {
-    setReservedAttribute('airbridgeDeviceID', airbridgeDeviceID)
+  static setAirbridgeDeviceID(airbridgeDeviceID: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('airbridgeDeviceID', airbridgeDeviceID)
+    })
   }
 
-  static async setMediaSource(mediaSource: string | null): Promise<void> {
-    setReservedAttribute('mediaSource', mediaSource)
+  static setMediaSource(mediaSource: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('mediaSource', mediaSource)
+    })
   }
 
-  static async setCampaign(campaign: string | null): Promise<void> {
-    setReservedAttribute('campaign', campaign)
+  static setCampaign(campaign: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('campaign', campaign)
+    })
   }
 
-  static async setAdGroup(adGroup: string | null): Promise<void> {
-    setReservedAttribute('adGroup', adGroup)
+  static setAdGroup(adGroup: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('adGroup', adGroup)
+    })
   }
 
-  static async setAd(ad: string | null): Promise<void> {
-    setReservedAttribute('ad', ad)
+  static setAd(ad: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('ad', ad)
+    })
   }
 
-  static async setKeyword(keyword: string | null): Promise<void> {
-    setReservedAttribute('keyword', keyword)
+  static setKeyword(keyword: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('keyword', keyword)
+    })
   }
 
-  static async setCreative(creative: string | null): Promise<void> {
-    setReservedAttribute('creative', creative)
+  static setCreative(creative: string | null): Promise<void> {
+    return promised(() => {
+      setReservedAttribute('creative', creative)
+    })
   }
 
   /** Forwards AppsFlyer conversion data. Only data whose `status` is `success` is sent. */
-  static async setAppsFlyerConversionData(conversionData: {
+  static setAppsFlyerConversionData(conversionData: {
     status: string
     data: { [key: string]: unknown }
   }): Promise<void> {
-    throwIfNotConfigured()
-    if (conversionData?.status !== 'success') {
-      console.warn(
-        `[RevenueCat] Ignoring AppsFlyer conversion data with status "${conversionData?.status}". ` +
-          'Conversion data is only forwarded when status is "success".',
-      )
-      return
-    }
-    NativePurchases.setAppsFlyerConversionData(toJSONRecord(conversionData.data ?? {}))
+    return promised(() => {
+      throwIfNotConfigured()
+      if (conversionData?.status !== 'success') {
+        console.warn(
+          `[RevenueCat] Ignoring AppsFlyer conversion data with status "${conversionData?.status}". ` +
+            'Conversion data is only forwarded when status is "success".',
+        )
+        return
+      }
+      NativePurchases.setAppsFlyerConversionData(toJSONRecord(conversionData.data ?? {}))
+    })
   }
 
   // MARK: Ads and paywall analytics
@@ -1075,17 +1170,17 @@ export class Purchases {
   }
 
   /** Reports that your own paywall was shown. */
-  static async trackCustomPaywallImpression(
-    params?: TrackCustomPaywallImpressionOptions,
-  ): Promise<void> {
-    throwIfNotConfigured()
-    const options = params ?? {}
-    NativePurchases.trackCustomPaywallImpression({
-      paywallId: options.paywallId ?? undefined,
-      offeringId: options.offering?.identifier ?? options.offeringId ?? undefined,
-      presentedOfferingContext: toNitroPresentedOfferingContext(
-        options.offering?.availablePackages?.[0]?.presentedOfferingContext,
-      ),
+  static trackCustomPaywallImpression(params?: TrackCustomPaywallImpressionOptions): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      const options = params ?? {}
+      NativePurchases.trackCustomPaywallImpression({
+        paywallId: options.paywallId ?? undefined,
+        offeringId: options.offering?.identifier ?? options.offeringId ?? undefined,
+        presentedOfferingContext: toNitroPresentedOfferingContext(
+          options.offering?.availablePackages?.[0]?.presentedOfferingContext,
+        ),
+      })
     })
   }
 
@@ -1100,11 +1195,13 @@ export class Purchases {
   }
 
   /** Creates the token a rewarded ad sends to its network for server-side reward verification. */
-  static async generateRewardVerificationToken(
-    impressionId: string,
-  ): Promise<RewardVerificationToken> {
-    throwIfNotConfigured()
-    return toRewardVerificationToken(NativePurchases.generateRewardVerificationToken(impressionId))
+  static generateRewardVerificationToken(impressionId: string): Promise<RewardVerificationToken> {
+    return promised(() => {
+      throwIfNotConfigured()
+      return toRewardVerificationToken(
+        NativePurchases.generateRewardVerificationToken(impressionId),
+      )
+    })
   }
 
   /** Waits for RevenueCat to verify a rewarded ad's reward. */

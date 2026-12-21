@@ -46,6 +46,8 @@ jobs:
 
       # Also generates the bindings through the postinstall scripts.
       - run: bun install --frozen-lockfile
+      # Type-aware lint rules need the website's types too.
+      - run: bun install --frozen-lockfile --cwd website
       - run: bun run lint
       - run: bun run format:check
       - run: bun run typecheck

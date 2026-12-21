@@ -31,8 +31,8 @@ export function App() {
   )
 
   useEffect(() => {
-    if (REVENUECAT_API_KEY === '') return
-    Purchases.setLogLevel(LOG_LEVEL.DEBUG)
+    if (REVENUECAT_API_KEY === '') return undefined
+    void Purchases.setLogLevel(LOG_LEVEL.DEBUG)
     Purchases.configure({ apiKey: REVENUECAT_API_KEY })
     const listener = (customerInfo: CustomerInfo) => setStatus(summarize(customerInfo))
     Purchases.addCustomerInfoUpdateListener(listener)

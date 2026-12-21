@@ -15,59 +15,80 @@ import type {
   AdRewardPromptAcceptedData,
   AdRewardPromptShownData,
 } from './adTypes'
+import { promised } from './promised'
 import { throwIfNotConfigured } from './platformGuards'
 
 /** Reports ad events to RevenueCat. Get it from `Purchases.adTracker`. */
 export class PurchasesAdTracker {
   /** Whether new ad events are recorded. */
-  async isEnabled(): Promise<boolean> {
-    throwIfNotConfigured()
-    return NativePurchases.isAdTrackingEnabled()
+  isEnabled(): Promise<boolean> {
+    return promised(() => {
+      throwIfNotConfigured()
+      return NativePurchases.isAdTrackingEnabled()
+    })
   }
 
   /** Starts or stops recording new ad events. */
-  async setEnabled(enabled: boolean): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.setAdTrackingEnabled(enabled)
+  setEnabled(enabled: boolean): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.setAdTrackingEnabled(enabled)
+    })
   }
 
-  async trackAdDisplayed(data: AdDisplayedData): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.trackAdDisplayed(toNitroAdImpressionData(data))
+  trackAdDisplayed(data: AdDisplayedData): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.trackAdDisplayed(toNitroAdImpressionData(data))
+    })
   }
 
-  async trackAdOpened(data: AdOpenedData): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.trackAdOpened(toNitroAdImpressionData(data))
+  trackAdOpened(data: AdOpenedData): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.trackAdOpened(toNitroAdImpressionData(data))
+    })
   }
 
-  async trackAdLoaded(data: AdLoadedData): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.trackAdLoaded(toNitroAdImpressionData(data))
+  trackAdLoaded(data: AdLoadedData): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.trackAdLoaded(toNitroAdImpressionData(data))
+    })
   }
 
-  async trackAdRevenue(data: AdRevenueData): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.trackAdRevenue(toNitroAdRevenueData(data))
+  trackAdRevenue(data: AdRevenueData): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.trackAdRevenue(toNitroAdRevenueData(data))
+    })
   }
 
-  async trackAdFailedToLoad(data: AdFailedToLoadData): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.trackAdFailedToLoad(toNitroAdFailedToLoadData(data))
+  trackAdFailedToLoad(data: AdFailedToLoadData): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.trackAdFailedToLoad(toNitroAdFailedToLoadData(data))
+    })
   }
 
-  async trackAdRewardEarnedUnverified(data: AdRewardEarnedUnverifiedData): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.trackAdRewardEarnedUnverified(toNitroAdImpressionData(data))
+  trackAdRewardEarnedUnverified(data: AdRewardEarnedUnverifiedData): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.trackAdRewardEarnedUnverified(toNitroAdImpressionData(data))
+    })
   }
 
-  async trackRewardedAdPromptShown(data: AdRewardPromptShownData): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.trackRewardedAdPromptShown(toNitroAdRewardPromptData(data))
+  trackRewardedAdPromptShown(data: AdRewardPromptShownData): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.trackRewardedAdPromptShown(toNitroAdRewardPromptData(data))
+    })
   }
 
-  async trackRewardedAdPromptAccepted(data: AdRewardPromptAcceptedData): Promise<void> {
-    throwIfNotConfigured()
-    NativePurchases.trackRewardedAdPromptAccepted(toNitroAdRewardPromptData(data))
+  trackRewardedAdPromptAccepted(data: AdRewardPromptAcceptedData): Promise<void> {
+    return promised(() => {
+      throwIfNotConfigured()
+      NativePurchases.trackRewardedAdPromptAccepted(toNitroAdRewardPromptData(data))
+    })
   }
 }

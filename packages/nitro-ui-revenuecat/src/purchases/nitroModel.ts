@@ -63,6 +63,7 @@ export function nullify(value: unknown): unknown {
  * function when `Model`, with its optional fields as `null`, has every field of `Public` with a matching type, so a
  * RevenueCat update that changes a public type fails to compile until the Nitro model follows.
  */
-export function nitroModelConverter<Model, Public>(): NitroModelConverter<Model, Public> {
-  return nullify as unknown as NitroModelConverter<Model, Public>
+export function nitroModelConverter<Model, Public>(): NitroModelConverter<Model, Public>
+export function nitroModelConverter(): (value: unknown) => unknown {
+  return nullify
 }

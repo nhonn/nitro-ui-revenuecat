@@ -1,10 +1,10 @@
 import type { SharedViewProps } from 'nitro-ui-renderer'
-import { useEffectEvent } from 'react'
 import type { CustomerCenterView as CustomerCenterViewHybrid } from '../specs/CustomerCenterView.nitro'
 import type { NitroCustomerCenterListener } from '../specs/models/NitroCustomerCenterListener'
 import { createCustomerCenterListener } from './nativeListeners'
 import { NativeCustomerCenterView } from './nativeViews'
 import type { CustomerCenterCallbacks } from './types'
+import { useLatest } from './useLatest'
 import { useNativeListener } from './useNativeListener'
 
 /** Props for `RevenueCatUI.CustomerCenterView`. */
@@ -45,7 +45,7 @@ export function CustomerCenterView({
     onCustomActionSelected,
     onPromotionalOfferSucceeded,
   }
-  const latest = useEffectEvent(() => ({ callbacks, onDismiss }))
+  const latest = useLatest({ callbacks, onDismiss })
   const ref = useNativeListener<CustomerCenterViewHybrid, NitroCustomerCenterListener>(() => ({
     ...createCustomerCenterListener(() => latest().callbacks),
     onDismiss: () => latest().onDismiss?.(),

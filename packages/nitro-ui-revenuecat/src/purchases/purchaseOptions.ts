@@ -35,7 +35,7 @@ export function productChangeOptions(
     'oldProductIdentifier' in changeInfo ? changeInfo.oldProductIdentifier : changeInfo.oldSKU
   const replacementMode =
     'replacementMode' in changeInfo && changeInfo.replacementMode != null
-      ? (`${changeInfo.replacementMode}` as const)
+      ? changeInfo.replacementMode
       : 'prorationMode' in changeInfo && changeInfo.prorationMode != null
         ? REPLACEMENT_MODE_BY_PRORATION_MODE[changeInfo.prorationMode]
         : undefined
@@ -46,7 +46,7 @@ export function productChangeOptions(
 export function storeProductOptions(product: PurchasesStoreProduct): NitroPurchaseOptions {
   return {
     productIdentifier: product.identifier,
-    type: product.productCategory == null ? undefined : `${product.productCategory}`,
+    type: product.productCategory == null ? undefined : product.productCategory,
     presentedOfferingContext: toNitroPresentedOfferingContext(product.presentedOfferingContext),
   }
 }

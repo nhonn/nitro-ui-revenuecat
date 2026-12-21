@@ -1,5 +1,4 @@
 import type { SharedViewProps } from 'nitro-ui-renderer'
-import { useEffectEvent } from 'react'
 import type { NitroPaywallListener } from '../specs/models/NitroPaywallListener'
 import type { PaywallView } from '../specs/PaywallView.nitro'
 import { toNitroPresentedOfferingContext, toPackage } from '../purchases/models'
@@ -9,6 +8,7 @@ import { NativePaywallView } from './nativeViews'
 import { resolvePurchaseLogic, type PurchaseLogic } from './purchaseLogic'
 import type { FullScreenPaywallViewOptions, PaywallCallbacks } from './types'
 import { stripPaywallCallbacks } from './stripPaywallCallbacks'
+import { useLatest } from './useLatest'
 import { useNativeListener } from './useNativeListener'
 
 /** Props for `RevenueCatUI.Paywall`. */
@@ -29,11 +29,11 @@ export function Paywall({
   layout,
   ...props
 }: FullScreenPaywallViewProps) {
-  const latest = useEffectEvent(() => ({
-    callbacks: props as PaywallCallbacks,
+  const latest = useLatest({
+    callbacks: props,
     onDismiss,
     purchaseLogic,
-  }))
+  })
   const ref = useNativeListener<PaywallView, NitroPaywallListener>(() => ({
     ...createPaywallListener(() => latest().callbacks),
     onDismiss: () => latest().onDismiss?.(),

@@ -112,6 +112,11 @@ export function toNitroPresentedOfferingContext(
   }
 }
 
+/** Fails on a variant the native side added that this switch does not know. */
+function unknownVariant(value: never): never {
+  throw new Error(`Unknown variant: ${JSON.stringify(value)}`)
+}
+
 function toAdRewardConfiguration(reward: NitroAdReward): AdRewardConfiguration {
   switch (reward.type) {
     case 'virtual_currency':
@@ -124,6 +129,8 @@ function toAdRewardConfiguration(reward: NitroAdReward): AdRewardConfiguration {
       }
     case 'unsupported_reward':
       return { type: 'unsupported_reward' }
+    default:
+      return unknownVariant(reward.type)
   }
 }
 
@@ -152,6 +159,8 @@ function toVerifiedReward(reward: NitroVerifiedReward): VerifiedReward {
       return { type: 'no_reward' }
     case 'unsupported_reward':
       return { type: 'unsupported_reward' }
+    default:
+      return unknownVariant(reward.type)
   }
 }
 
@@ -194,5 +203,7 @@ export function toWebPurchaseRedemptionResult(
         result: WebPurchaseRedemptionResultType.EXPIRED,
         obfuscatedEmail: redemption.obfuscatedEmail ?? '',
       }
+    default:
+      return unknownVariant(redemption.outcome)
   }
 }
