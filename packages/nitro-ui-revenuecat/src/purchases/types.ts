@@ -8,7 +8,12 @@ import type {
  * Options for `Purchases.configure`. `store` selects a store other than the platform default: Amazon on Android
  * also works with the deprecated `useAmazon` flag, and `GALAXY` needs purchases-hybrid-common's Galaxy Store module.
  */
-export interface PurchasesConfiguration extends BasePurchasesConfiguration {
+export interface PurchasesConfiguration extends Omit<BasePurchasesConfiguration, 'apiKey'> {
+  /**
+   * The public SDK key. Defaults to `NITRO_PUBLIC_REVENUECAT_IOS_API_KEY` or `NITRO_PUBLIC_REVENUECAT_ANDROID_API_KEY`
+   * for the current platform, from the app's `.env` files.
+   */
+  apiKey?: string
   store?: 'PLAY_STORE' | 'AMAZON' | 'GALAXY'
   /** The Galaxy Store billing mode, read only when `store` is `GALAXY`. */
   galaxyBillingMode?: string

@@ -32,18 +32,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@revenuecat/purchases-typescript-internal": "21.12.0",
+    "@revenuecat/purchases-typescript-internal": "22.0.0",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8"
   },
   "peerDependencies": {
-    "nitro-ui-core": ">=0.6.1",
-    "nitro-ui-renderer": ">=0.6.1",
+    "nitro-ui-core": ">=0.7.0",
+    "nitro-ui-renderer": ">=0.7.0",
     "react": "*"
   },
   "devDependencies": {
     "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitro-ui-core": "0.6.1",
-    "nitro-ui-renderer": "0.6.1",
+    "nitro-ui-core": "0.7.0",
+    "nitro-ui-renderer": "0.7.0",
     "react": "19.3.0",
     "@types/react": "19.3.4"
   },

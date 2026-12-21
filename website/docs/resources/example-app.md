@@ -9,13 +9,14 @@ description: Run the NitroUI example that calls the API.
 
 ## Set the API key
 
-The example configures the SDK only once a key is set. Put a RevenueCat public SDK key in `example/src/revenueCatApiKey.ts`:
+The example calls `Purchases.configure()` without a key, so the SDK reads it from the environment. Copy `example/.env.example` to `example/.env.local` and put your RevenueCat public SDK keys in it:
 
-```ts title="example/src/revenueCatApiKey.ts"
-export const REVENUECAT_API_KEY = 'test_…'
+```sh title="example/.env.local"
+NITRO_PUBLIC_REVENUECAT_IOS_API_KEY=test_…
+NITRO_PUBLIC_REVENUECAT_ANDROID_API_KEY=test_…
 ```
 
-A Test Store key (`test_…`) works on both platforms without App Store or Play Store products. Do not commit a real key.
+The bundler inlines `NITRO_PUBLIC_*` values at build time, so restart the dev server after changing the key. A Test Store key (`test_…`) goes in both and works without App Store or Play Store products. `.env.local` is ignored by Git, so the key stays out of commits.
 
 ## Run it
 

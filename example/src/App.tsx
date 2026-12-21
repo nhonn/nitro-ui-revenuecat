@@ -9,7 +9,6 @@ import {
 } from 'nitro-ui-renderer'
 
 import { Button } from './Button'
-import { REVENUECAT_API_KEY } from './revenueCatApiKey'
 
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -20,20 +19,25 @@ function summarize(customerInfo: CustomerInfo): string {
   return `${customerInfo.originalAppUserId}: ${active.length > 0 ? active.join(', ') : 'no active entitlements'}`
 }
 
+// Reads the key from NITRO_PUBLIC_REVENUECAT_* in .env.local.
+const configureError = (() => {
+  void Purchases.setLogLevel(LOG_LEVEL.DEBUG)
+  try {
+    Purchases.configure()
+    return undefined
+  } catch (error) {
+    return describe(error)
+  }
+})()
+
 export function App() {
   const insets = useSafeAreaInsets()
   const colorScheme = useColorScheme()
   const textColor = colorScheme === 'dark' ? 'white' : 'black'
-  const [status, setStatus] = useState(
-    REVENUECAT_API_KEY === ''
-      ? 'Set REVENUECAT_API_KEY in src/revenueCatApiKey.ts.'
-      : 'Configuring…',
-  )
+  const [status, setStatus] = useState(configureError ?? 'Configuring…')
 
   useEffect(() => {
-    if (REVENUECAT_API_KEY === '') return undefined
-    void Purchases.setLogLevel(LOG_LEVEL.DEBUG)
-    Purchases.configure({ apiKey: REVENUECAT_API_KEY })
+    if (configureError !== undefined) return undefined
     const listener = (customerInfo: CustomerInfo) => setStatus(summarize(customerInfo))
     Purchases.addCustomerInfoUpdateListener(listener)
     return () => {

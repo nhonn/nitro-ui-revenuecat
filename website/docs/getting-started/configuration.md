@@ -20,6 +20,19 @@ Purchases.configure({ apiKey: Platform.OS === 'ios' ? APPLE_API_KEY : GOOGLE_API
 
 Use the **public** SDK keys from your RevenueCat project settings, one per platform. A Test Store key (`test_…`) works on both platforms.
 
+Or leave `apiKey` out and put the keys in the app's `.env` files, which NitroUI inlines at build time:
+
+```sh title=".env.local"
+NITRO_PUBLIC_REVENUECAT_IOS_API_KEY=appl_…
+NITRO_PUBLIC_REVENUECAT_ANDROID_API_KEY=goog_…
+```
+
+```ts
+Purchases.configure()
+```
+
+`configure` reads the current platform's key; an empty value counts as unset. For a Test Store key, put it in both.
+
 Methods that need a configured SDK throw `Purchases.UninitializedPurchasesError` until `configure` has run. `Purchases.isConfigured()` tells you whether it has.
 
 ## Options

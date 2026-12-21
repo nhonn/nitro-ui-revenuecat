@@ -99,6 +99,7 @@ import { toJSONRecord } from './jsonRecord'
 import { toNitroAdImpressionData } from './adData'
 import { promised } from './promised'
 import { throwIfNotConfigured, throwUnlessPlatform } from './platformGuards'
+import { envApiKey } from './envApiKey'
 import { PurchasesAdTracker } from './PurchasesAdTracker'
 import {
   packageOptions,
@@ -202,17 +203,23 @@ export class Purchases {
   /**
    * Configures the shared SDK instance. Call it once, as early as possible.
    *
+   * Without `apiKey`, it reads the key from the app's `.env` files: see {@link PurchasesConfiguration.apiKey}.
    * Without a custom handler from {@link Purchases.setLogHandler}, SDK logs go to the console.
    */
-  static configure(configuration: PurchasesConfiguration): void {
+  static configure(configuration: PurchasesConfiguration = {}): void {
     const {
-      apiKey,
+      apiKey = envApiKey(),
       appUserID,
       purchasesAreCompletedBy = PURCHASES_ARE_COMPLETED_BY_TYPE.REVENUECAT,
       storeKitVersion = STOREKIT_VERSION.DEFAULT,
       dangerousSettings,
       iamEnabled = false,
     } = configuration
+    if (apiKey === undefined) {
+      throw new Error(
+        'Missing API key. Pass configure({apiKey: "key"}) or set NITRO_PUBLIC_REVENUECAT_IOS_API_KEY / NITRO_PUBLIC_REVENUECAT_ANDROID_API_KEY in the app\'s .env file.',
+      )
+    }
     if (typeof apiKey !== 'string') {
       throw new Error(
         'Invalid API key. It must be called with an Object: configure({apiKey: "key"})',

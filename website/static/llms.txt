@@ -1,8 +1,8 @@
 # nitro-ui-revenuecat
 
-> RevenueCat SDK for NitroUI apps: in-app purchases, subscriptions, paywalls and Customer Center on iOS and Android. It wraps RevenueCat's purchases-hybrid-common 21.12.0 with Nitro Modules and keeps the API of react-native-purchases and react-native-purchases-ui. Install with `bun add nitro-ui-revenuecat`, then `bun run nitro-ui prepare`.
+> RevenueCat SDK for NitroUI apps: in-app purchases, subscriptions, paywalls and Customer Center on iOS and Android. It wraps RevenueCat's purchases-hybrid-common 22.0.0 with Nitro Modules and keeps the API of react-native-purchases and react-native-purchases-ui. Install with `bun add nitro-ui-revenuecat`, then `bun run nitro-ui prepare`.
 
-Import `Purchases` and `RevenueCatUI` from `nitro-ui-revenuecat`. Code written for react-native-purchases carries over; it does not run in Expo Go or on the web. Requires iOS 16 and nitro-ui-core / nitro-ui-renderer 0.6.1 or later.
+Import `Purchases` and `RevenueCatUI` from `nitro-ui-revenuecat`. Code written for react-native-purchases carries over; it does not run in Expo Go or on the web. Requires iOS 16 and nitro-ui-core / nitro-ui-renderer 0.7.0 or later.
 
 ## Get started
 

@@ -7,7 +7,7 @@ description: Where the package's types come from, and the ones it adds.
 
 ## From RevenueCat
 
-The models and enums come from [`@revenuecat/purchases-typescript-internal`](https://www.npmjs.com/package/@revenuecat/purchases-typescript-internal) 21.12.0, the package `react-native-purchases` uses, and are re-exported by name:
+The models and enums come from [`@revenuecat/purchases-typescript-internal`](https://www.npmjs.com/package/@revenuecat/purchases-typescript-internal) 22.0.0, the package `react-native-purchases` uses, and are re-exported by name:
 
 | Kind      | Exports                                                                                                                                                                                                                                                                                                                                                                            |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

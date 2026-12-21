@@ -39,8 +39,8 @@ let package = Package(
     .package(path: "../nitro-core"),
     .package(path: "../nitro-ui-renderer"),
     .package(path: "../nitro-ui-layout"),
-    .package(url: "https://github.com/RevenueCat/purchases-hybrid-common.git", exact: "21.12.0"),
-    .package(url: "https://github.com/RevenueCat/purchases-ios-spm.git", exact: "5.112.0"),
+    .package(url: "https://github.com/RevenueCat/purchases-hybrid-common.git", exact: "22.0.0"),
+    .package(url: "https://github.com/RevenueCat/purchases-ios-spm.git", exact: "5.113.0"),
   ],
   targets: [
     .target(

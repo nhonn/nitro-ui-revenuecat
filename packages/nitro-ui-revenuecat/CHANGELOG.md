@@ -4,6 +4,10 @@ All notable changes to `nitro-ui-revenuecat` are documented here. The format fol
 
 ## [Unreleased]
 
+### Added
+
+- `Purchases.configure()` without `apiKey` reads `NITRO_PUBLIC_REVENUECAT_IOS_API_KEY` or `NITRO_PUBLIC_REVENUECAT_ANDROID_API_KEY` from the app's `.env` files.
+
 ## [0.1.1-beta.1] - 2026-12-18
 
 Prerelease to test publishing from CI. The package code is the same as 0.1.0.

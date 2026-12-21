@@ -23,14 +23,14 @@ There is no `pod install`, no `Podfile` and no Gradle file to edit.
 | Requirement         | Version                                                   |
 | ------------------- | --------------------------------------------------------- |
 | iOS                 | 16 or newer                                               |
-| `nitro-ui-core`     | 0.6.1 or newer                                            |
-| `nitro-ui-renderer` | 0.6.1 or newer                                            |
+| `nitro-ui-core`     | 0.7.0 or newer                                            |
+| `nitro-ui-renderer` | 0.7.0 or newer                                            |
 | `react`             | Any version your NitroUI release supports                 |
 | Android             | A `FragmentActivity` host, which NitroUI already provides |
 
 ## Match nitro-core
 
-The package depends on `nitro-core` `1.0.0-alpha.nightly.137.gd4793c40b8b8` exactly. The NitroUI CLI requires every module to resolve the same `nitro-core` as the SDK, and this pin matches NitroUI 0.6.1.
+The package depends on `nitro-core` `1.0.0-alpha.nightly.137.gd4793c40b8b8` exactly. The NitroUI CLI requires every module to resolve the same `nitro-core` as the SDK, and this pin matches NitroUI 0.7.0.
 
 An app whose NitroUI release pins another nightly must override both packages in its `package.json` to that nightly:
 

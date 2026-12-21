@@ -2,8 +2,10 @@
 // Keep both artifacts at the purchases-hybrid-common release this module wraps, and
 // `@revenuecat/purchases-typescript-internal` in package.json at the same version.
 dependencies {
-  implementation 'com.revenuecat.purchases:purchases-hybrid-common:21.12.0'
-  implementation 'com.revenuecat.purchases:purchases-hybrid-common-ui:21.12.0'
+  implementation 'com.revenuecat.purchases:purchases-hybrid-common:22.0.0'
+  implementation 'com.revenuecat.purchases:purchases-hybrid-common-ui:22.0.0'
+  // purchases-hybrid-common 22 moved the Amazon store out of its core artifact; keep `store: 'AMAZON'` working.
+  implementation 'com.revenuecat.purchases:purchases-hybrid-common-store-amazon:22.0.0'
   // The runtime compiles against kotlinx-serialization-json 1.8.1 without shipping it, while RevenueCat ships 1.7.3.
   // Gradle requires both classpaths to agree, so ship the runtime's version, which RevenueCat also runs on.
   implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1'

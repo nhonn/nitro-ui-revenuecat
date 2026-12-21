@@ -390,7 +390,7 @@ const stats = [
   { value: '21.12', label: 'purchases-hybrid-common' },
   { value: '5.112', label: 'purchases-ios' },
   { value: '11.10', label: 'purchases-android' },
-  { value: 'iOS 16+', label: 'NitroUI 0.6.1+' },
+  { value: 'iOS 16+', label: 'NitroUI 0.7.0+' },
 ]
 
 function Stats() {

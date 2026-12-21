@@ -6,7 +6,7 @@ description: RevenueCat SDK for NitroUI apps. In-app purchases, subscriptions, p
 
 # nitro-ui-revenuecat
 
-[RevenueCat](https://www.revenuecat.com) in-app purchases, subscriptions, paywalls and Customer Center for [NitroUI](https://nitro-ui.com) apps. It wraps RevenueCat's [purchases-hybrid-common](https://github.com/RevenueCat/purchases-hybrid-common) **21.12.0** (purchases-ios 5.112.0, purchases-android 11.10.1), the layer RevenueCat's own React Native, Flutter and Capacitor SDKs use, and keeps the API of `react-native-purchases` and `react-native-purchases-ui`.
+[RevenueCat](https://www.revenuecat.com) in-app purchases, subscriptions, paywalls and Customer Center for [NitroUI](https://nitro-ui.com) apps. It wraps RevenueCat's [purchases-hybrid-common](https://github.com/RevenueCat/purchases-hybrid-common) **22.0.0** (purchases-ios 5.113.0, purchases-android 11.10.1), the layer RevenueCat's own React Native, Flutter and Capacitor SDKs use, and keeps the API of `react-native-purchases` and `react-native-purchases-ui`.
 
 ```sh
 bun add nitro-ui-revenuecat
@@ -28,9 +28,9 @@ If you know `react-native-purchases`, you know this package: the [differences](.
 ## Requirements
 
 - iOS 16 or newer.
-- `nitro-ui-core` and `nitro-ui-renderer` 0.6.1 or newer, the package's peer dependencies.
+- `nitro-ui-core` and `nitro-ui-renderer` 0.7.0 or newer, the package's peer dependencies.
 - On Android, a `FragmentActivity`, which NitroUI provides.
-- `nitro-core` `1.0.0-alpha.nightly.137.gd4793c40b8b8`, the nightly NitroUI 0.6.1 uses. See [Installation](./getting-started/installation.md#match-nitro-core) if your NitroUI release pins another.
+- `nitro-core` `1.0.0-alpha.nightly.137.gd4793c40b8b8`, the nightly NitroUI 0.7.0 uses. See [Installation](./getting-started/installation.md#match-nitro-core) if your NitroUI release pins another.
 
 ## Next steps
 
