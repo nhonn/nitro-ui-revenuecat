@@ -5,7 +5,7 @@ singleQuote = true
 
 [lint]
 plugins = ["typescript", "unicorn", "oxc", "import", "react"]
-ignorePatterns = ["**/nitrogen/generated/**", "**/.nitro/**", "**/.build/**"]
+ignorePatterns = ["**/nitrogen/generated/**", "**/.nitro/**", "**/.build/**", "**/nitro-env.d.ts"]
 typeAware = true
 
 [lint.categories]
