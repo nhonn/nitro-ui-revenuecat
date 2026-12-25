@@ -163,7 +163,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `MIT License · Copyright © ${new Date().getFullYear()} Noah Nguyen`,
+      copyright: `MIT License · Copyright © ${new Date().getFullYear()} Noah Nguyen · Part of <a href="https://oss.otterspark.xyz/">OtterSpark OSS</a>`,
     },
     prism: {
       theme: prismThemes.github,
