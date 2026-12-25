@@ -85,6 +85,8 @@ No. NitroUI always runs the native RevenueCat SDKs on iOS and Android.
 **Is this an official RevenueCat SDK?**
 No. It is a community package built on RevenueCat's official purchases-hybrid-common.
 
+Part of [OtterSpark OSS](https://oss.otterspark.xyz/).
+
 ## License
 
 [MIT](LICENSE)
